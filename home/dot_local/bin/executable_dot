@@ -167,7 +167,8 @@ extra_brewfiles() {
   local name dir f
   private_repos | while read -r name dir; do
     grep -vE '^\s*(#|$)' "$dir/.extra-brewfiles" 2>/dev/null | while read -r f; do
-      f="${f/#\~/$HOME}"; [ -f "$f" ] && echo "$f"
+      case "$f" in "~/"*) f="$HOME/${f#\~/}" ;; /*) ;; *) f="$dir/$f" ;; esac
+      [ -f "$f" ] && echo "$f"
     done
   done
   return 0
