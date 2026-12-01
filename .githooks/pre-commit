@@ -1,6 +1,6 @@
 #!/bin/bash
 # Blocks staged secrets in every dotfiles repo. Public repo: also anything matching the private repos'
-# .leak-patterns. Private repos: also anything matching their own local/.leak-patterns.
+# .leak-patterns. Private repos: also the identifiers kept in their local layer's .leak-patterns.
 set -uo pipefail
 root=$(git rev-parse --show-toplevel)
 
@@ -10,13 +10,14 @@ else
   echo "pre-commit: gitleaks not installed, secret scan skipped" >&2
 fi
 
+local_root="$HOME/.local/share/dotfiles-local"
 # Private repos: identifiers kept only in the untracked local layer must not enter the tracked one.
 if [ ! -f "$root/.chezmoiroot" ]; then
-  pats=$(grep -vE '^\s*(#|$)' "$root/local/.leak-patterns" 2>/dev/null)
+  pats=$(grep -vE '^\s*(#|$)' "$local_root/$(basename "$root" | sed 's/^dotfiles-//')/.leak-patterns" 2>/dev/null)
   [ -n "$pats" ] || exit 0
   hits=$(git diff --cached -U0 --no-color | grep -E '^\+[^+]' | grep -niE -f <(printf '%s\n' "$pats"))
   if [ -n "$hits" ]; then
-    echo "pre-commit: staged lines contain identifiers kept local-only (local/.leak-patterns); move them under local/:" >&2
+    echo "pre-commit: staged lines contain identifiers kept local-only (local/.leak-patterns); move them to the local layer ($local_root):" >&2
     printf '%s\n' "$hits" >&2
     exit 1
   fi
@@ -26,10 +27,10 @@ env_file="$HOME/.config/dotfiles/env"
 act="$root/../dotfiles-act"; personal="$root/../dotfiles-personal"
 if [ -f "$env_file" ]; then
   # shellcheck disable=SC1090
-  . "$env_file"; act="${DOTFILES_ACT:-$act}"; personal="${DOTFILES_PERSONAL:-$personal}"
+  . "$env_file"; act="${DOTFILES_ACT:-$act}"; personal="${DOTFILES_PERSONAL:-$personal}"; local_root="${DOTFILES_LOCAL:-$local_root}"
 fi
 # Absolute home paths name the machine user; templates use $HOME or .chezmoi.homeDir instead.
-pats=$(printf '%s\n' '/Users/[A-Za-z]'; cat "$act/.leak-patterns" "$act/local/.leak-patterns" "$personal/.leak-patterns" "$personal/local/.leak-patterns" 2>/dev/null | grep -vE '^\s*(#|$)')
+pats=$(printf '%s\n' '/Users/[A-Za-z]'; cat "$act/.leak-patterns" "$local_root/act/.leak-patterns" "$personal/.leak-patterns" "$local_root/personal/.leak-patterns" 2>/dev/null | grep -vE '^\s*(#|$)')
 [ -f "$act/.leak-patterns" ] || echo "pre-commit: dotfiles-act not found; its private patterns were not checked" >&2
 ident=$(git var GIT_AUTHOR_IDENT; git var GIT_COMMITTER_IDENT)
 if printf '%s\n' "$ident" | grep -qiE -f <(printf '%s\n' "$pats" '@act\.'); then

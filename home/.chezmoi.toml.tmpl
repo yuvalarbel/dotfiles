@@ -28,6 +28,7 @@ personal = {{ $personal }}
 ci = {{ $ci }}
 actDir = {{ joinPath $parent "dotfiles-act" | quote }}
 personalDir = {{ joinPath $parent "dotfiles-personal" | quote }}
+localDir = {{ joinPath .chezmoi.homeDir ".local/share/dotfiles-local" | quote }}
 
 [git]
 autoCommit = false

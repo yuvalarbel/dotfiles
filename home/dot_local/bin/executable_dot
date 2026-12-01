@@ -10,6 +10,7 @@ case "${1:-}" in -h|--help|help) ;; *)
   . "$ENV_FILE" ;;
 esac
 STATE="$HOME/.local/state/dot"
+LOCAL_ROOT="${DOTFILES_LOCAL:-$HOME/.local/share/dotfiles-local}"
 CACHE="$HOME/.cache/dot"
 mkdir -p "$STATE" "$CACHE"
 
@@ -25,13 +26,14 @@ repos() {
   return 0
 }
 private_repos() { repos | grep -v '^public '; }
-# Each private repo has a tracked layer (<repo>/home) and an untracked one (<repo>/local/home, gitignored)
-# for content too sensitive for git. Both are linked the same way.
+# Each private repo has a tracked layer (<repo>/home) and an untracked one ($LOCAL_ROOT/<name>/home, outside
+# any git checkout so git clean or a re-clone cannot delete it) for content too sensitive for git.
+# Both are linked the same way.
 private_layers() {
   local name dir
   private_repos | while read -r name dir; do
     echo "$name $dir"
-    [ -d "$dir/local/home" ] && echo "$name-local $dir/local"
+    [ -d "$LOCAL_ROOT/$name/home" ] && echo "$name-local $LOCAL_ROOT/$name"
   done
   return 0
 }
@@ -44,7 +46,8 @@ dot <command>
   pull                                   git pull all repos, then apply
   apply                                  chezmoi apply (public) + link private repos
   link [--force|--dry-run]               symlink each private repo's home/ files into ~
-  adopt <path> <public|act|personal>     move a file from ~ into a repo and link it back
+  adopt <path> <repo>                    move a file from ~ into a repo and link it back; repo is
+                                         public|act|personal, or act-local|personal-local (never committed)
   leaks [repo]                           secret + private-pattern scan of a repo's pending changes
   push [-m msg] [-y]                     leak-check, commit and push every repo with changes
   hooks                                  install the git hooks in every repo
@@ -132,10 +135,12 @@ unmanaged_new() {
         target="$(readlink "$abs")"
         case "$target" in "${DOTFILES_ACT:-/nonexistent}"/*|"${DOTFILES_PERSONAL:-/nonexistent}"/*|*/.agents/skills/*) continue ;; esac
       fi
-      # Third-party skills installed by `npx skills` are listed in .chezmoidata/skills.yaml, not tracked.
-      case "$f" in .agents/skills/*) continue ;; esac
+      # Third-party skills come from .chezmoidata/skills.yaml via `npx skills`; its lock lists them.
+      case "$f" in .agents/skills/*)
+        jq -e --arg s "$(echo "$f" | cut -d/ -f3)" '.skills[$s]' "$HOME/.agents/.skill-lock.json" >/dev/null 2>&1 && continue ;;
+      esac
       echo "$f"
-    done | sed -E 's#^(\.claude(-personal)?/(skills|agents)/[^/]+)/.*#\1/#' | sort -u
+    done | sed -E 's#^(\.claude(-personal)?/(skills|agents)/[^/]+|\.agents/skills/[^/]+)/.*#\1/#' | sort -u
 }
 
 broken_links() {
@@ -228,7 +233,7 @@ cmd_status() {
 private_patterns() {
   local name dir
   echo '/Users/[A-Za-z]'
-  private_repos | while read -r name dir; do cat "$dir/.leak-patterns" "$dir/local/.leak-patterns" 2>/dev/null | grep -vE '^\s*(#|$)'; done
+  private_repos | while read -r name dir; do cat "$dir/.leak-patterns" "$LOCAL_ROOT/$name/.leak-patterns" 2>/dev/null | grep -vE '^\s*(#|$)'; done
   return 0
 }
 
@@ -302,12 +307,16 @@ cmd_apply() {
 }
 
 cmd_adopt() {
-  local path="${1:?path}" to="${2:?public|act|personal}" abs rel dir
+  local path="${1:?path}" to="${2:?public|act|personal|act-local|personal-local}" abs rel dir
   abs="$(cd "$(dirname "$path")" && pwd)/$(basename "$path")"
   rel="${abs#"$HOME"/}"
   [ "$rel" != "$abs" ] || { warn "$path is not under ~"; exit 1; }
   if [ "$to" = public ]; then chezmoi add "$abs" && chezmoi apply "$abs" && say "public now tracks ~/$rel"; return; fi
-  dir="$(repo_path "$to")"; [ -n "$dir" ] || { warn "repo $to is not enabled on this machine"; exit 1; }
+  case "$to" in
+    *-local) [ -n "$(repo_path "${to%-local}")" ] || { warn "repo ${to%-local} is not enabled on this machine"; exit 1; }
+             dir="$LOCAL_ROOT/${to%-local}"; mkdir -p "$dir/home" ;;
+    *) dir="$(repo_path "$to")"; [ -n "$dir" ] || { warn "repo $to is not enabled on this machine"; exit 1; } ;;
+  esac
   if [ -L "$abs" ]; then abs_target="$(readlink "$abs")"; rm "$abs"; cp -R "$abs_target" "$abs"; fi
   mkdir -p "$dir/home/$(dirname "$rel")"
   if [ -d "$abs" ]; then cp -R "$abs/." "$dir/home/$rel/"; rm -rf "$abs"; else mv "$abs" "$dir/home/$rel"; fi

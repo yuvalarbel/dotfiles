@@ -36,9 +36,9 @@ Public only if it would be fine on a public GitHub page. Anything naming Act, it
 colleagues goes to `dotfiles-act`; private projects, personal accounts and the personal Claude/Codex setup go to
 `dotfiles-personal`. A file mixing both gets split along the slots (e.g. a new `~/.zshrc.d/` file per repo).
 
-Inside a private repo, anything dangerous or non-compliant to keep in git goes to its untracked `local/` layer instead
-of `home/`: customer names or ids, cloud account ids, SSO URLs, internal hosts and buckets, security posture
-(e.g. Claude `autoMode`), agent memory. Add a new identifier of that kind to `local/.leak-patterns`. Secrets (passwords,
+Anything work or private that is dangerous or non-compliant to keep in git goes to the local layer instead of a repo
+(`dot adopt <path> act-local|personal-local`, stored in `~/.local/share/dotfiles-local/<name>/`): customer names or ids, cloud account ids, SSO URLs, internal hosts and buckets, security posture
+(e.g. Claude `autoMode`), agent memory. Add a new identifier of that kind to that layer's `.leak-patterns`. The local layer never syncs to other machines. Secrets (passwords,
 tokens, keys) go to no repo: 1Password, or `~/.zshrc.local` / `~/.gitconfig.local`.
 
 New skills go to `~/.agents/skills/<name>` with a `~/.claude/skills/<name>` symlink to it.
