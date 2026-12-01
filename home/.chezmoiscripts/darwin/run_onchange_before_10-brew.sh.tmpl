@@ -16,6 +16,6 @@ fi
 for f in {{ joinPath .chezmoi.workingTree "Brewfile" | quote }}{{ if .act }} {{ joinPath .actDir "Brewfile" | quote }}{{ end }}{{ if .personal }} {{ joinPath .personalDir "Brewfile" | quote }}{{ end }}; do
   [ -f "$f" ] || continue
   echo "[brew] $f"
-  brew bundle check --file="$f" >/dev/null || brew bundle install --file="$f"
+  brew bundle check --no-upgrade --file="$f" >/dev/null || brew bundle install --file="$f"
 done
 {{ end -}}

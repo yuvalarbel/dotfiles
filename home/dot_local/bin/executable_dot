@@ -33,7 +33,7 @@ dot <command>
   status [--fetch] [--quiet] [--notify]  drift across all repos, chezmoi, links, brew, new configs
   pull                                   git pull all repos, then apply
   apply                                  chezmoi apply (public) + link private repos
-  link [--force]                         symlink each private repo's home/ files into ~
+  link [--force|--dry-run]               symlink each private repo's home/ files into ~
   adopt <path> <public|act|personal>     move a file from ~ into a repo and link it back
   leaks [repo]                           secret + private-pattern scan of a repo's pending changes
   push [-m msg] [-y]                     leak-check, commit and push every repo with changes
@@ -59,9 +59,10 @@ same_content() {
 }
 
 cmd_link() {
-  local force=0; [ "${1:-}" = "--force" ] && force=1
+  local force=0 dry=0
+  case "${1:-}" in --force) force=1 ;; --dry-run) dry=1 ;; esac
   local name dir src rel dst manifest new_manifest
-  clone_private
+  [ "$dry" = 1 ] || clone_private
   private_repos | while read -r name dir; do
     [ -d "$dir/home" ] || { warn "$name: $dir/home missing (clone it: dot pull)"; continue; }
     manifest="$STATE/$name.links"; new_manifest="$manifest.new"; : > "$new_manifest"
@@ -69,6 +70,12 @@ cmd_link() {
       src="$dir/home/$rel"; dst="$HOME/$rel"
       echo "$rel" >> "$new_manifest"
       if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then continue; fi
+      if [ "$dry" = 1 ]; then
+        if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then echo "$name new        ~/$rel"
+        elif [ ! -L "$dst" ] && same_content "$src" "$dst"; then echo "$name same→link  ~/$rel"
+        else echo "$name DIFFERS    ~/$rel"; fi
+        continue
+      fi
       mkdir -p "$(dirname "$dst")"
       if [ -e "$dst" ] || [ -L "$dst" ]; then
         if [ ! -L "$dst" ] && same_content "$src" "$dst"; then rm -rf "$dst"
@@ -79,6 +86,7 @@ cmd_link() {
       ln -s "$src" "$dst"
       say "$name: linked ~/$rel"
     done
+    [ "$dry" = 1 ] && { rm -f "$new_manifest"; continue; }
     # Links whose source left the repo are removed, so deletions sync too.
     if [ -f "$manifest" ]; then
       grep -vxF -f "$new_manifest" "$manifest" | while read -r rel; do
@@ -92,24 +100,26 @@ cmd_link() {
 
 # ---------- status ----------
 WATCH=".zshrc.d .config/git .config/gh .config/herdr .config/wezterm .config/ccstatusline .config/mise .claude/skills .claude/hooks .claude/agents .claude/commands .claude/rules .claude-personal/skills .claude-personal/agents .claude-personal/bin .codex-personal .aws-personal .agents"
-IGNORE='\.DS_Store|/\.trash|[.-]bak|\.dotbak|gh/hosts\.yml|herdr/plugins/|herdr/plugins\.json|herdr/\.plugins\.lock|/synced/|\.skill-lock\.json|__pycache__|\.claude/hooks/herdr-agent-state\.sh|\.codex-personal/(auth|cache|log|sessions|shell_snapshots|tmp|plugins|.*sqlite|installation_id|thread-writer)'
+IGNORE='\.DS_Store|/\.trash|[.-]bak|\.dotbak|gh/hosts\.yml|herdr/(plugins/|plugins\.json|\.plugins\.lock|.*\.log|.*\.sock|herdr\.sock|session)|/synced/|\.skill-lock\.json|__pycache__|\.claude/hooks/herdr-agent-state\.sh|\.claude/skills/graphify/|\.codex-personal/(\.|skills/\.system/|auth|cache|log|sessions|shell_snapshots|tmp|plugins|.*sqlite|installation_id|thread-writer|goals|memories|queue|state_|logs_|history|session_index|version|models_cache)'
 
 unmanaged_new() {
-  local p abs target
+  local p abs target f
   # chezmoi resolves relative arguments against the cwd, and launchd starts in /.
   cd "$HOME" || return 0
   for p in $WATCH; do [ -e "$HOME/$p" ] && echo "$p"; done | xargs chezmoi unmanaged --path-style relative \
-    | grep -vE "$IGNORE" | while read -r p; do
-      abs="$HOME/$p"
+    | while read -r p; do
+      # chezmoi reports a wholly unmanaged directory once; list what is inside it.
+      if [ -d "$HOME/$p" ] && [ ! -L "$HOME/$p" ]; then (cd "$HOME" && find "$p" \( -type f -o -type l \)); else echo "$p"; fi
+    done | grep -vE "$IGNORE" | while read -r f; do
+      abs="$HOME/$f"
       if [ -L "$abs" ]; then
         target="$(readlink "$abs")"
         case "$target" in "${DOTFILES_ACT:-/nonexistent}"/*|"${DOTFILES_PERSONAL:-/nonexistent}"/*|*/.agents/skills/*) continue ;; esac
       fi
       # Third-party skills installed by `npx skills` are listed in .chezmoidata/skills.yaml, not tracked.
-      case "$p" in .agents/skills/*) continue ;; esac
-      [ -d "$abs" ] && [ ! -L "$abs" ] && [ -z "$(find "$abs" -type f ! -name .DS_Store | head -1)" ] && continue
-      echo "$p"
-    done
+      case "$f" in .agents/skills/*) continue ;; esac
+      echo "$f"
+    done | sed -E 's#^(\.claude(-personal)?/(skills|agents)/[^/]+)/.*#\1/#' | sort -u
 }
 
 broken_links() {
@@ -173,8 +183,8 @@ cmd_status() {
   if command -v brew >/dev/null; then
     local bf; bf="$CACHE/Brewfile.all"; brewfiles | xargs cat > "$bf" 2>/dev/null || true
     if [ -s "$bf" ]; then
-      if ! brew bundle check --file="$bf" >/dev/null 2>&1; then issues="$issues, ""brew: Brewfile packages missing"; out+="$(c 1 'brew'): Brewfile packages not installed (dot apply)"$'\n'; fi
-      line=$(brew bundle cleanup --file="$bf" 2>/dev/null | grep -E '^[a-z0-9@/._+-]+$' || true)
+      if ! brew bundle check --no-upgrade --file="$bf" >/dev/null 2>&1; then issues="$issues, ""brew: Brewfile packages missing"; out+="$(c 1 'brew'): Brewfile packages not installed (dot apply)"$'\n'; fi
+      line=$(brew bundle cleanup --file="$bf" 2>/dev/null | awk '/^Would uninstall (formulae|casks)/ {f=1; next} /^(Would|==>)/ {f=0} f' || true)
       if [ -n "$line" ]; then
         n=$(printf '%s\n' "$line" | wc -l | tr -d ' ')
         issues="$issues, ""brew: $n installed but not in a Brewfile"
