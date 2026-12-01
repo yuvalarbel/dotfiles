@@ -1,0 +1,312 @@
+#!/usr/bin/env bash
+# dot: one entry point for the three dotfiles repos (public chezmoi source + private act/personal overlays).
+# Written for macOS's bash 3.2 too: no associative arrays, no mapfile.
+set -uo pipefail
+
+ENV_FILE="$HOME/.config/dotfiles/env"
+case "${1:-}" in -h|--help|help) ;; *)
+  [ -f "$ENV_FILE" ] || { echo "dot: $ENV_FILE missing; run chezmoi init first" >&2; exit 1; }
+  # shellcheck disable=SC1090
+  . "$ENV_FILE" ;;
+esac
+STATE="$HOME/.local/state/dot"
+CACHE="$HOME/.cache/dot"
+mkdir -p "$STATE" "$CACHE"
+
+c() { printf '\033[%sm%s\033[0m' "$1" "$2"; }
+say() { printf '%s %s\n' "$(c '1;34' '[dot]')" "$*"; }
+warn() { printf '%s %s\n' "$(c '1;33' '[dot]')" "$*"; }
+
+# "name path" for each repo enabled on this machine.
+repos() {
+  echo "public $DOTFILES_PUBLIC"
+  [ -n "${DOTFILES_ACT:-}" ] && echo "act $DOTFILES_ACT"
+  [ -n "${DOTFILES_PERSONAL:-}" ] && echo "personal $DOTFILES_PERSONAL"
+  return 0
+}
+private_repos() { repos | grep -v '^public '; }
+repo_path() { repos | awk -v n="$1" '$1==n {print $2}'; }
+
+usage() {
+  cat <<'EOF'
+dot <command>
+  status [--fetch] [--quiet] [--notify]  drift across all repos, chezmoi, links, brew, new configs
+  pull                                   git pull all repos, then apply
+  apply                                  chezmoi apply (public) + link private repos
+  link [--force]                         symlink each private repo's home/ files into ~
+  adopt <path> <public|act|personal>     move a file from ~ into a repo and link it back
+  leaks [repo]                           secret + private-pattern scan of a repo's pending changes
+  push [-m msg] [-y]                     leak-check, commit and push every repo with changes
+  hooks                                  install the git hooks in every repo
+EOF
+}
+
+# ---------- link ----------
+# Each private repo mirrors ~ under home/. Directories listed in its .dirlinks are linked whole (new files
+# inside land in the repo); every other file is linked on its own. Edits through a link are edits in the
+# repo, so `git status` there is the drift report.
+link_units() {
+  local dir="$1" d
+  local dl; dl=$(grep -vE '^\s*(#|$)' "$dir/.dirlinks" 2>/dev/null)
+  printf '%s\n' "$dl" | while read -r d; do [ -n "$d" ] && [ -d "$dir/home/$d" ] && echo "$d"; done
+  (cd "$dir/home" && find . -type f ! -name .DS_Store | sed 's|^\./||') | while read -r d; do
+    printf '%s\n' "$dl" | while read -r p; do [ -n "$p" ] && case "$d" in "$p"/*) echo skip; break ;; esac; done | grep -q skip || echo "$d"
+  done
+}
+
+same_content() {
+  if [ -d "$1" ]; then diff -rq -x .DS_Store "$1" "$2" >/dev/null 2>&1; else cmp -s "$1" "$2"; fi
+}
+
+cmd_link() {
+  local force=0; [ "${1:-}" = "--force" ] && force=1
+  local name dir src rel dst manifest new_manifest
+  clone_private
+  private_repos | while read -r name dir; do
+    [ -d "$dir/home" ] || { warn "$name: $dir/home missing (clone it: dot pull)"; continue; }
+    manifest="$STATE/$name.links"; new_manifest="$manifest.new"; : > "$new_manifest"
+    link_units "$dir" | while read -r rel; do
+      src="$dir/home/$rel"; dst="$HOME/$rel"
+      echo "$rel" >> "$new_manifest"
+      if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then continue; fi
+      mkdir -p "$(dirname "$dst")"
+      if [ -e "$dst" ] || [ -L "$dst" ]; then
+        if [ ! -L "$dst" ] && same_content "$src" "$dst"; then rm -rf "$dst"
+        elif [ "$force" = 1 ]; then mv "$dst" "$dst.dotbak"; warn "$name: backed up ~/$rel to ~/$rel.dotbak"
+        else warn "$name: ~/$rel differs from the repo; adopt it (dot adopt) or rerun with --force"; continue
+        fi
+      fi
+      ln -s "$src" "$dst"
+      say "$name: linked ~/$rel"
+    done
+    # Links whose source left the repo are removed, so deletions sync too.
+    if [ -f "$manifest" ]; then
+      grep -vxF -f "$new_manifest" "$manifest" | while read -r rel; do
+        dst="$HOME/$rel"
+        if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$dir/home/$rel" ]; then rm -f "$dst"; say "$name: unlinked ~/$rel"; fi
+      done
+    fi
+    mv "$new_manifest" "$manifest"
+  done
+}
+
+# ---------- status ----------
+WATCH=".zshrc.d .config/git .config/gh .config/herdr .config/wezterm .config/ccstatusline .config/mise .claude/skills .claude/hooks .claude/agents .claude/commands .claude/rules .claude-personal/skills .claude-personal/agents .claude-personal/bin .codex-personal .aws-personal .agents"
+IGNORE='\.DS_Store|/\.trash|[.-]bak|\.dotbak|gh/hosts\.yml|herdr/plugins/|herdr/plugins\.json|herdr/\.plugins\.lock|/synced/|\.skill-lock\.json|__pycache__|\.claude/hooks/herdr-agent-state\.sh|\.codex-personal/(auth|cache|log|sessions|shell_snapshots|tmp|plugins|.*sqlite|installation_id|thread-writer)'
+
+unmanaged_new() {
+  local p abs target
+  # chezmoi resolves relative arguments against the cwd, and launchd starts in /.
+  cd "$HOME" || return 0
+  for p in $WATCH; do [ -e "$HOME/$p" ] && echo "$p"; done | xargs chezmoi unmanaged --path-style relative \
+    | grep -vE "$IGNORE" | while read -r p; do
+      abs="$HOME/$p"
+      if [ -L "$abs" ]; then
+        target="$(readlink "$abs")"
+        case "$target" in "${DOTFILES_ACT:-/nonexistent}"/*|"${DOTFILES_PERSONAL:-/nonexistent}"/*|*/.agents/skills/*) continue ;; esac
+      fi
+      # Third-party skills installed by `npx skills` are listed in .chezmoidata/skills.yaml, not tracked.
+      case "$p" in .agents/skills/*) continue ;; esac
+      [ -d "$abs" ] && [ ! -L "$abs" ] && [ -z "$(find "$abs" -type f ! -name .DS_Store | head -1)" ] && continue
+      echo "$p"
+    done
+}
+
+broken_links() {
+  local name dir rel dst
+  private_repos | while read -r name dir; do
+    [ -d "$dir/home" ] || continue
+    link_units "$dir" | while read -r rel; do
+      dst="$HOME/$rel"
+      [ -L "$dst" ] && [ "$(readlink "$dst")" = "$dir/home/$rel" ] && continue
+      echo "$name ~/$rel"
+    done
+  done
+}
+
+brewfiles() {
+  local name dir
+  repos | while read -r name dir; do [ -f "$dir/Brewfile" ] && echo "$dir/Brewfile"; done
+  return 0
+}
+
+cmd_status() {
+  local fetch=0 quiet=0 notify=0 issues="" name dir line n
+  for a in "$@"; do case "$a" in --fetch) fetch=1 ;; --quiet) quiet=1 ;; --notify) notify=1; quiet=1; fetch=1 ;; esac; done
+  local out=""
+
+  while read -r name dir; do
+    if [ ! -d "$dir/.git" ]; then issues="$issues, ""$name repo missing"; out+="$(c 31 "✗ $name"): not cloned at $dir"$'\n'; continue; fi
+    [ "$fetch" = 1 ] && git -C "$dir" fetch -q 2>/dev/null || true
+    local dirty ahead behind
+    dirty=$(git -C "$dir" status --porcelain | wc -l | tr -d ' ')
+    ahead=$(git -C "$dir" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0)
+    behind=$(git -C "$dir" rev-list --count 'HEAD..@{u}' 2>/dev/null || echo 0)
+    [ "$dirty" != 0 ] && issues="$issues, ""$name: $dirty uncommitted"
+    [ "$ahead" != 0 ] && issues="$issues, ""$name: $ahead unpushed"
+    [ "$behind" != 0 ] && issues="$issues, ""$name: $behind behind"
+    out+="$(c 1 "$name") ($dir): $dirty uncommitted, $ahead unpushed, $behind behind"$'\n'
+    [ "$dirty" != 0 ] && out+="$(git -C "$dir" status --short | sed 's/^/    /')"$'\n'
+  done < <(repos)
+
+  line=$(chezmoi status --exclude=scripts 2>/dev/null || true)
+  if [ -n "$line" ]; then
+    n=$(printf '%s\n' "$line" | wc -l | tr -d ' ')
+    issues="$issues, ""$n chezmoi drift"
+    out+="$(c 1 'chezmoi') (machine vs public repo; review with chezmoi diff <path>):"$'\n'"$(printf '%s\n' "$line" | sed 's/^/    /')"$'\n'
+  fi
+
+  line=$(broken_links)
+  if [ -n "$line" ]; then
+    n=$(printf '%s\n' "$line" | wc -l | tr -d ' ')
+    issues="$issues, ""$n unlinked private files"
+    out+="$(c 1 'private links') (missing or replaced by a real file; dot link / dot adopt):"$'\n'"$(printf '%s\n' "$line" | sed 's/^/    /')"$'\n'
+  fi
+
+  line=$(unmanaged_new)
+  if [ -n "$line" ]; then
+    n=$(printf '%s\n' "$line" | wc -l | tr -d ' ')
+    issues="$issues, ""$n new untracked configs"
+    out+="$(c 1 'new configs') (dot adopt <path> <repo>, or add to the ignore list):"$'\n'"$(printf '%s\n' "$line" | sed 's/^/    ~\//')"$'\n'
+  fi
+
+  if command -v brew >/dev/null; then
+    local bf; bf="$CACHE/Brewfile.all"; brewfiles | xargs cat > "$bf" 2>/dev/null || true
+    if [ -s "$bf" ]; then
+      if ! brew bundle check --file="$bf" >/dev/null 2>&1; then issues="$issues, ""brew: Brewfile packages missing"; out+="$(c 1 'brew'): Brewfile packages not installed (dot apply)"$'\n'; fi
+      line=$(brew bundle cleanup --file="$bf" 2>/dev/null | grep -E '^[a-z0-9@/._+-]+$' || true)
+      if [ -n "$line" ]; then
+        n=$(printf '%s\n' "$line" | wc -l | tr -d ' ')
+        issues="$issues, ""brew: $n installed but not in a Brewfile"
+        out+="$(c 1 'brew') installed but not in any Brewfile (brew bundle add, or uninstall):"$'\n'"$(printf '%s\n' "$line" | sed 's/^/    /')"$'\n'
+      fi
+    fi
+  fi
+
+  local summary="${issues#, }"
+  printf '%s' "$summary" > "$CACHE/status"
+  if [ "$quiet" = 1 ]; then
+    [ -n "$summary" ] && echo "$summary"
+    if [ "$notify" = 1 ] && [ -n "$summary" ] && command -v osascript >/dev/null; then
+      osascript -e "display notification \"$summary\" with title \"Dotfiles drift\" subtitle \"Run: dot status\"" || true
+    fi
+  else
+    printf '%s' "$out"
+    if [ -z "$summary" ]; then say "$(c 32 'in sync')"; else warn "$summary"; fi
+  fi
+  [ -z "$summary" ]
+}
+
+# ---------- leaks ----------
+# Private patterns live in the private repos (.leak-patterns), so the public repo never lists what it hides.
+private_patterns() {
+  local name dir
+  echo '/Users/[A-Za-z]'
+  private_repos | while read -r name dir; do [ -f "$dir/.leak-patterns" ] && grep -vE '^\s*(#|$)' "$dir/.leak-patterns"; done
+  return 0
+}
+
+cmd_leaks() {
+  local want="${1:-}" name dir rc=0 pats
+  while read -r name dir; do
+    [ -n "$want" ] && [ "$want" != "$name" ] && continue
+    [ -d "$dir/.git" ] || continue
+    if command -v gitleaks >/dev/null; then
+      gitleaks dir "$dir" --no-banner --redact -l error >/dev/null 2>&1 || { warn "$name: gitleaks found secrets (gitleaks dir $dir)"; rc=1; }
+    else warn "gitleaks not installed; secret scan skipped"; fi
+    if [ "$name" = public ]; then
+      pats=$(private_patterns)
+      if [ -n "$pats" ]; then
+        local hits
+        hits=$(git -C "$dir" ls-files -co --exclude-standard -z | (cd "$dir" && xargs -0 grep -nIE -f <(printf '%s\n' "$pats") 2>/dev/null) || true)
+        if [ -n "$hits" ]; then warn "public: private-pattern hits:"; printf '%s\n' "$hits" | sed 's/^/    /'; rc=1; fi
+      fi
+    fi
+  done < <(repos)
+  [ "$rc" = 0 ] && say "leak check clean"
+  return $rc
+}
+
+# ---------- push / pull / apply / adopt / hooks ----------
+cmd_push() {
+  local msg="" yes=0 name dir
+  while [ $# -gt 0 ]; do case "$1" in -m) msg="$2"; shift 2 ;; -y) yes=1; shift ;; *) shift ;; esac; done
+  cmd_leaks || { warn "fix the leak hits before pushing"; exit 1; }
+  while read -r name dir; do
+    [ -d "$dir/.git" ] || continue
+    if [ -n "$(git -C "$dir" status --porcelain)" ]; then
+      say "$name changes:"; git -C "$dir" status --short | sed 's/^/    /'
+      if [ "$yes" != 1 ]; then printf 'commit %s? [y/N] ' "$name"; read -r ans </dev/tty; [ "$ans" = y ] || continue; fi
+      git -C "$dir" add -A
+      git -C "$dir" commit -q -m "${msg:-sync from $(hostname -s)}"
+    fi
+    if git -C "$dir" rev-parse -q --verify '@{u}' >/dev/null 2>&1; then
+      [ "$(git -C "$dir" rev-list --count '@{u}..HEAD')" != 0 ] && git -C "$dir" push -q && say "$name pushed"
+    else
+      git -C "$dir" remote get-url origin >/dev/null 2>&1 && git -C "$dir" push -q -u origin HEAD && say "$name pushed"
+    fi
+  done < <(repos)
+  : > "$CACHE/status"
+}
+
+clone_private() {
+  local name dir
+  private_repos | while read -r name dir; do
+    [ -d "$dir/.git" ] && continue
+    say "cloning dotfiles-$name into $dir"
+    gh repo clone "yuvalarbel/dotfiles-$name" "$dir" || warn "could not clone dotfiles-$name (gh auth login?)"
+  done
+}
+
+cmd_pull() {
+  local name dir
+  while read -r name dir; do
+    [ -d "$dir/.git" ] || continue
+    git -C "$dir" pull -q --ff-only && say "$name up to date" || warn "$name: pull failed (diverged? resolve in $dir)"
+  done < <(repos)
+  cmd_apply
+}
+
+cmd_apply() {
+  clone_private
+  chezmoi apply
+  cmd_link
+  cmd_hooks >/dev/null
+  cmd_status --quiet >/dev/null || true
+}
+
+cmd_adopt() {
+  local path="${1:?path}" to="${2:?public|act|personal}" abs rel dir
+  abs="$(cd "$(dirname "$path")" && pwd)/$(basename "$path")"
+  rel="${abs#"$HOME"/}"
+  [ "$rel" != "$abs" ] || { warn "$path is not under ~"; exit 1; }
+  if [ "$to" = public ]; then chezmoi add "$abs" && chezmoi apply "$abs" && say "public now tracks ~/$rel"; return; fi
+  dir="$(repo_path "$to")"; [ -n "$dir" ] || { warn "repo $to is not enabled on this machine"; exit 1; }
+  if [ -L "$abs" ]; then abs_target="$(readlink "$abs")"; rm "$abs"; cp -R "$abs_target" "$abs"; fi
+  mkdir -p "$dir/home/$(dirname "$rel")"
+  if [ -d "$abs" ]; then cp -R "$abs/." "$dir/home/$rel/"; rm -rf "$abs"; else mv "$abs" "$dir/home/$rel"; fi
+  cmd_link
+  say "$to now tracks ~/$rel"
+}
+
+cmd_hooks() {
+  local name dir
+  while read -r name dir; do
+    [ -d "$dir/.githooks" ] && git -C "$dir" config core.hooksPath .githooks
+  done < <(repos)
+  say "git hooks installed"
+}
+
+cmd="${1:-status}"; shift || true
+case "$cmd" in
+  status) cmd_status "$@" ;;
+  pull) cmd_pull ;;
+  apply) cmd_apply ;;
+  link) cmd_link "$@" ;;
+  adopt) cmd_adopt "$@" ;;
+  leaks) cmd_leaks "$@" ;;
+  push) cmd_push "$@" ;;
+  hooks) cmd_hooks ;;
+  -h|--help|help) usage ;;
+  *) usage; exit 2 ;;
+esac

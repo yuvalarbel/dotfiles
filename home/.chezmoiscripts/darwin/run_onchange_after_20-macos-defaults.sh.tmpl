@@ -1,0 +1,27 @@
+{{- if and (eq .chezmoi.os "darwin") (not .ci) -}}
+#!/bin/bash
+# Reruns after each macOS update too: {{ output "sw_vers" "--buildVersion" | trim }}
+# Values captured from this machine; change them here, not in System Settings, to keep them.
+set -euo pipefail
+
+# Keyboard
+defaults write -g InitialKeyRepeat -int 15
+defaults write -g KeyRepeat -int 1
+defaults write -g AppleKeyboardUIMode -int 3
+defaults write -g NSAutomaticQuoteSubstitutionEnabled -bool false
+
+# Appearance and Finder
+defaults write -g AppleInterfaceStyle -string Dark
+defaults write -g AppleShowAllExtensions -bool true
+defaults write com.apple.finder AppleShowAllFiles -bool true
+defaults write com.apple.finder ShowPathbar -bool true
+defaults write com.apple.finder FXPreferredViewStyle -string Nlsv
+
+# Dock
+defaults write com.apple.dock autohide -bool true
+defaults write com.apple.dock autohide-delay -float 0
+defaults write com.apple.dock autohide-time-modifier -float 0.4
+defaults write com.apple.dock show-recents -bool false
+
+killall Dock Finder 2>/dev/null || true
+{{ end -}}

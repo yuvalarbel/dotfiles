@@ -1,0 +1,5 @@
+[tools]
+node = "22.19.0"
+"npm:@openai/codex" = "latest"
+pnpm = "12.9.1"
+"ubi:tilt-dev/tilt" = "0.37.5"

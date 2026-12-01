@@ -1,0 +1,10 @@
+id = "yuval.park-close-hook"
+name = "Park close hook"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Run herdr-park's refresh whenever a workspace closes, so a closed space is saved right away (herdr-park only listens to tab/pane API closes and agent status changes)"
+platforms = ["macos"]
+
+[[events]]
+on = "workspace.closed"
+command = ["bash", "hook.sh"]

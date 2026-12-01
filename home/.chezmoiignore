@@ -1,0 +1,9 @@
+README.md
+{{- if not .personal }}
+.claude-personal
+{{- end }}
+{{- if ne .chezmoi.os "darwin" }}
+Library
+.config/karabiner
+.config/wezterm
+{{- end }}

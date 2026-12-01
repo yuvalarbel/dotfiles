@@ -1,0 +1,33 @@
+#!/bin/bash
+# Blocks staged secrets in every dotfiles repo; in the public repo, also anything matching the
+# private repos' .leak-patterns (work and private-project names, account ids).
+set -uo pipefail
+root=$(git rev-parse --show-toplevel)
+
+if command -v gitleaks >/dev/null; then
+  gitleaks git --pre-commit --staged --redact --no-banner -l warn "$root" || exit 1
+else
+  echo "pre-commit: gitleaks not installed, secret scan skipped" >&2
+fi
+
+[ -f "$root/.chezmoiroot" ] || exit 0
+env_file="$HOME/.config/dotfiles/env"
+act="$root/../dotfiles-act"; personal="$root/../dotfiles-personal"
+if [ -f "$env_file" ]; then
+  # shellcheck disable=SC1090
+  . "$env_file"; act="${DOTFILES_ACT:-$act}"; personal="${DOTFILES_PERSONAL:-$personal}"
+fi
+# Absolute home paths name the machine user; templates use $HOME or .chezmoi.homeDir instead.
+pats=$(printf '%s\n' '/Users/[A-Za-z]'; cat "$act/.leak-patterns" "$personal/.leak-patterns" 2>/dev/null | grep -vE '^\s*(#|$)')
+[ -f "$act/.leak-patterns" ] || echo "pre-commit: dotfiles-act not found; its private patterns were not checked" >&2
+ident=$(git var GIT_AUTHOR_IDENT; git var GIT_COMMITTER_IDENT)
+if printf '%s\n' "$ident" | grep -qiE -f <(printf '%s\n' "$pats" '@act\.'); then
+  echo "pre-commit: commit identity is private ($ident); set a repo-local user.email (GitHub noreply)" >&2
+  exit 1
+fi
+hits=$(git diff --cached -U0 --no-color | grep -E '^\+[^+]' | grep -niE -f <(printf '%s\n' "$pats"))
+if [ -n "$hits" ]; then
+  echo "pre-commit: staged lines match private patterns; move them to dotfiles-act or dotfiles-personal:" >&2
+  printf '%s\n' "$hits" >&2
+  exit 1
+fi

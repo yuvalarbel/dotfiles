@@ -1,0 +1,116 @@
+{
+  "title": "Fix Home/End/PageUp/PageDown for Durgod K320",
+  "rules": [
+    {
+      "description": "Map Home/End/PageUp/PageDown to macOS navigation keys for K320",
+      "manipulators": [
+        {
+          "type": "basic",
+          "from": { "key_code": "home", "modifiers": { "optional": ["any"] } },
+          "to": [{ "key_code": "left_arrow", "modifiers": ["command"] }],
+          "conditions": [
+            { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] }
+          ]
+        },
+        {
+          "type": "basic",
+          "from": { "key_code": "end", "modifiers": { "optional": ["any"] } },
+          "to": [{ "key_code": "right_arrow", "modifiers": ["command"] }],
+          "conditions": [
+            { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] }
+          ]
+        },
+        {
+          "type": "basic",
+          "from": { "key_code": "page_up", "modifiers": { "optional": ["any"] } },
+          "to": [{ "key_code": "up_arrow", "modifiers": ["command"] }],
+          "conditions": [
+            { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] }
+          ]
+        },
+        {
+          "type": "basic",
+          "from": { "key_code": "page_down", "modifiers": { "optional": ["any"] } },
+          "to": [{ "key_code": "down_arrow", "modifiers": ["command"] }],
+          "conditions": [
+            { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Map Home/End to Ctrl+A / Ctrl+E in iTerm2 for K320",
+      "manipulators": [
+        {
+          "type": "basic",
+          "from": { "key_code": "home", "modifiers": { "optional": ["any"] } },
+          "to": [{ "key_code": "a", "modifiers": ["control"] }],
+          "conditions": [
+            { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] },
+            { "type": "frontmost_application_if", "bundle_identifiers": ["^com\\.googlecode\\.iterm2$"] }
+          ]
+        },
+        {
+          "type": "basic",
+          "from": { "key_code": "end", "modifiers": { "optional": ["any"] } },
+          "to": [{ "key_code": "e", "modifiers": ["control"] }],
+          "conditions": [
+            { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] },
+            { "type": "frontmost_application_if", "bundle_identifiers": ["^com\\.googlecode\\.iterm2$"] }
+          ]
+        }
+      ]
+    },{
+  "description": "K320 only: remap function keys to Mac mapping",
+  "manipulators": [
+    {
+      "type": "basic",
+      "from": { "key_code": "f1", "modifiers": { "optional": ["any"] } },
+      "to": [{ "key_code": "f8" }],
+      "conditions": [
+        { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] }
+      ]
+    },
+    {
+      "type": "basic",
+      "from": { "key_code": "f3", "modifiers": { "optional": ["any"] } },
+      "to": [{ "key_code": "f7" }],
+      "conditions": [
+        { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] }
+      ]
+    },
+    {
+      "type": "basic",
+      "from": { "key_code": "f4", "modifiers": { "optional": ["any"] } },
+      "to": [{ "key_code": "f9" }],
+      "conditions": [
+        { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] }
+      ]
+    },
+    {
+      "type": "basic",
+      "from": { "key_code": "f5", "modifiers": { "optional": ["any"] } },
+      "to": [{ "key_code": "f10" }],
+      "conditions": [
+        { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] }
+      ]
+    },
+    {
+      "type": "basic",
+      "from": { "key_code": "f6", "modifiers": { "optional": ["any"] } },
+      "to": [{ "key_code": "f11" }],
+      "conditions": [
+        { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] }
+      ]
+    },
+    {
+      "type": "basic",
+      "from": { "key_code": "f7", "modifiers": { "optional": ["any"] } },
+      "to": [{ "key_code": "f12" }],
+      "conditions": [
+        { "type": "device_if", "identifiers": [{ "vendor_id": 12136, "product_id": 130 }] }
+      ]
+    }
+  ]}
+  ]
+}

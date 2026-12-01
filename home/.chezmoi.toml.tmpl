@@ -1,0 +1,37 @@
+{{- /* Machine flags. Interactive init asks once; CI and other non-TTY runs take env vars or defaults. */ -}}
+{{- $interactive := stdinIsATTY -}}
+{{- $ci := or (env "CI") (env "DOTFILES_HEADLESS") (env "CODESPACES") | not | not -}}
+
+{{- $gitName := env "DOTFILES_GIT_NAME" | default "Yuval Arbel" -}}
+{{- $gitEmail := env "DOTFILES_GIT_EMAIL" -}}
+{{- if not $gitEmail -}}{{- $gitEmail = output "git" "config" "--global" "--default" "" "user.email" | trim -}}{{- end -}}
+{{- $act := eq (env "DOTFILES_ACT") "1" -}}
+{{- $personal := eq (env "DOTFILES_PERSONAL") "1" -}}
+{{- if $interactive -}}
+{{-   $gitName = promptStringOnce . "gitName" "Git name" $gitName -}}
+{{-   $gitEmail = promptStringOnce . "gitEmail" "Git email" $gitEmail -}}
+{{-   $act = promptBoolOnce . "act" "Apply dotfiles-act (work) on this machine" -}}
+{{-   $personal = promptBoolOnce . "personal" "Apply dotfiles-personal on this machine" -}}
+{{- end -}}
+
+{{- $root := .chezmoi.workingTree -}}
+{{- $parent := dir $root -}}
+
+sourceDir = {{ $root | quote }}
+mode = "symlink"
+
+[data]
+gitName = {{ $gitName | quote }}
+gitEmail = {{ $gitEmail | quote }}
+act = {{ $act }}
+personal = {{ $personal }}
+ci = {{ $ci }}
+actDir = {{ joinPath $parent "dotfiles-act" | quote }}
+personalDir = {{ joinPath $parent "dotfiles-personal" | quote }}
+
+[git]
+autoCommit = false
+autoPush = false
+
+[diff]
+exclude = ["scripts"]

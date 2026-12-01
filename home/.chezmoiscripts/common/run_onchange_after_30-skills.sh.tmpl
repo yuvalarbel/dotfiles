@@ -1,0 +1,21 @@
+{{- if not .ci -}}
+#!/bin/bash
+# Installs the third-party skills listed in .chezmoidata/skills.yaml that are missing.
+# Updates are deliberate: `npx skills update -g`.
+# {{ .thirdPartySkills | toJson | sha256sum }}
+set -uo pipefail
+command -v npx >/dev/null || { echo "[skills] npx not found; skipped"; exit 0; }
+lock="$HOME/.agents/.skill-lock.json"
+while read -r source skill; do
+  [ -n "$skill" ] || continue
+  if [ -f "$lock" ] && jq -e --arg s "$skill" '.skills[$s]' "$lock" >/dev/null 2>&1; then continue; fi
+  if [ -e "$HOME/.claude/skills/$skill" ] && [ ! -L "$HOME/.claude/skills/$skill" ]; then
+    echo "[skills] ~/.claude/skills/$skill is a local copy; remove it to install $skill from $source"; continue
+  fi
+  echo "[skills] installing $skill from $source"
+  (cd "$HOME" && npx -y skills add "$source" -g -s "$skill" -a claude-code -y) || echo "[skills] $skill failed"
+done <<'LIST'
+{{ range .thirdPartySkills }}{{ . }}
+{{ end -}}
+LIST
+{{ end -}}

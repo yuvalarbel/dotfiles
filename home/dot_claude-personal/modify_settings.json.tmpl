@@ -1,0 +1,8 @@
+#!/bin/bash
+# Same merge as ~/.claude/settings.json, for the personal account: live file, then dotfiles-personal's keys.
+set -euo pipefail
+live=$(cat)
+[ -n "$live" ] || live='{}'
+frag={{ joinPath .personalDir "claude-personal/settings.json" | quote }}
+{ [ -f "$frag" ] && command -v jq >/dev/null; } || { printf '%s' "$live"; exit 0; }
+jq -s 'reduce .[] as $x ({}; . * $x)' <(printf '%s' "$live") "$frag"

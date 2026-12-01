@@ -1,0 +1,5 @@
+{{- if or .act .personal -}}
+#!/bin/bash
+# Clones missing private repos and links their home/ files into ~ (see `dot link`).
+exec "$HOME/.local/bin/dot" link
+{{ end -}}

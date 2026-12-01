@@ -1,0 +1,19 @@
+# Existing clones are pulled in place; a fresh machine gets them cloned.
+[".oh-my-zsh"]
+type = "git-repo"
+url = "https://github.com/ohmyzsh/ohmyzsh.git"
+refreshPeriod = "168h"
+
+{{- range $name, $url := dict
+  "fzf-tab" "https://github.com/Aloxaf/fzf-tab"
+  "kube-ps1" "https://github.com/jonmosco/kube-ps1.git"
+  "zsh-autosuggestions" "https://github.com/zsh-users/zsh-autosuggestions"
+  "zsh-histdb" "https://github.com/larkery/zsh-histdb"
+  "zsh-history-substring-search" "https://github.com/zsh-users/zsh-history-substring-search"
+  "zsh-syntax-highlighting" "https://github.com/zsh-users/zsh-syntax-highlighting.git" }}
+
+[".oh-my-zsh/custom/plugins/{{ $name }}"]
+type = "git-repo"
+url = {{ $url | quote }}
+refreshPeriod = "168h"
+{{- end }}

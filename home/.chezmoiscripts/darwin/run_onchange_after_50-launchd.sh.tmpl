@@ -1,0 +1,8 @@
+{{- if and (eq .chezmoi.os "darwin") (not .ci) -}}
+#!/bin/bash
+# Daily drift check. Reloads when the plist changes: {{ include "private_Library/LaunchAgents/dev.yuvalarbel.dot-status.plist.tmpl" | sha256sum }}
+plist="$HOME/Library/LaunchAgents/dev.yuvalarbel.dot-status.plist"
+mkdir -p "$HOME/.cache/dot"
+launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$plist"
+{{ end -}}

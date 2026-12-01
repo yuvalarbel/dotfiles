@@ -1,0 +1,41 @@
+name: ci
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: shellcheck
+        run: |
+          sudo apt-get install -y shellcheck >/dev/null
+          shellcheck -S warning install.sh .githooks/pre-commit home/dot_local/bin/executable_dot
+
+  apply:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      DOTFILES_GIT_EMAIL: ci@example.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: install and apply twice
+        run: |
+          ./install.sh
+          ~/.local/bin/chezmoi apply --no-tty
+      - name: verify nothing drifts after apply
+        run: ~/.local/bin/chezmoi verify --exclude=scripts,externals
+      - name: dot runs
+        run: ~/.local/bin/dot status --quiet || true

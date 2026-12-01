@@ -1,0 +1,79 @@
+{
+  "version": 4,
+  "lines": [
+    [],
+    [
+      {
+        "id": "6cb46038-980a-4102-963d-102e7e3ad9e9",
+        "type": "current-working-dir"
+      }
+    ],
+    [
+      {
+        "id": "1",
+        "type": "model",
+        "color": "cyan"
+      },
+      {
+        "id": "2",
+        "type": "separator"
+      },
+      {
+        "id": "3",
+        "type": "context-percentage-usable",
+        "color": "brightBlack"
+      },
+      {
+        "id": "4",
+        "type": "separator"
+      },
+      {
+        "id": "5",
+        "type": "git-branch",
+        "color": "magenta"
+      },
+      {
+        "id": "6",
+        "type": "separator"
+      },
+      {
+        "id": "7",
+        "type": "git-changes",
+        "color": "yellow"
+      },
+      {
+        "id": "1a89e5e3-2e7b-44b1-95c5-c72e1154b880",
+        "type": "separator"
+      },
+      {
+        "id": "cc36fb6a-63a3-4ac1-878c-dbcdc894632c",
+        "type": "git-worktree"
+      },
+      {
+        "id": "f238a88e-e5f8-4e7b-ab68-19f8756594a3",
+        "type": "flex-separator"
+      },
+      {
+        "id": "29971e27-d137-482a-b0ec-7d53606adb8f",
+        "type": "version"
+      }
+    ]
+  ],
+  "flexMode": "full-minus-40",
+  "compactThreshold": 60,
+  "colorLevel": 2,
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "autoAlign": false
+  }
+}

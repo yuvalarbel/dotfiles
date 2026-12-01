@@ -1,0 +1,71 @@
+onboarding = false
+
+[ui.toast]
+delivery = "system"
+
+[ui.sound]
+enabled = false
+
+[theme]
+name = "catppuccin"
+auto_switch = false
+
+[ui]
+# Selecting text no longer copies automatically; Cmd+C copies the selection (see wezterm.lua)
+copy_on_select = false
+# Sidebar lists agents as an attention queue (blocked/done first) instead of grouped by space
+agent_panel_sort = "priority"
+# Distinct shapes per state, not just colors
+status_indicators = "symbols"
+# No tab row until a workspace has 2+ tabs
+hide_tab_bar_when_single_tab = true
+# Terminal window title shows where the panes run
+window_title = "{hostname}: {workspace} / {tab}"
+
+[terminal]
+# New panes/tabs start in the directory of the pane you split from
+new_cwd = "follow"
+
+[keys]
+# ctrl+b clashes with Claude Code (background tasks); ctrl+space is free on this Mac
+prefix = "ctrl+space"
+# Move between panes / tabs without pressing the prefix first. ctrl+alt+j/k clash with Rectangle, so up/down are ctrl+alt+v / ctrl+alt+y;
+# ctrl+shift+h/j/k/l and ctrl+alt+[ did not work in WezTerm.
+focus_pane_left = ["prefix+h", "ctrl+alt+h"]
+focus_pane_down = ["prefix+j", "ctrl+alt+v"]
+focus_pane_up = ["prefix+k", "ctrl+alt+y"]
+focus_pane_right = ["prefix+l", "ctrl+alt+l"]
+new_tab = "prefix+t"
+# prefix+shift+t is taken by herdr-park restore, so tab rename moves here
+rename_tab = "prefix+shift+e"
+# Close space next to detach (prefix+q); the default prefix+shift+d is no longer bound
+close_workspace = "prefix+shift+q"
+# Spaces (sidebar order): W = up, S = down
+previous_workspace = ["prefix+[", "ctrl+alt+w"]
+next_workspace = ["prefix+]", "ctrl+alt+s"]
+previous_tab = ["prefix+p", "ctrl+alt+o"]
+next_tab = ["prefix+n", "ctrl+alt+p", "ctrl+alt+]"]
+# Herdr's own worktree shortcut is freed for the groups picker (new spaces go through prefix+a)
+new_worktree = ""
+
+# New space popup: type a name, then press a key for the type (and group)
+[[keys.command]]
+key = "prefix+a"
+type = "popup"
+command = "herdr-new-space"
+width = "50%"
+height = "50%"
+
+# Group picker for the space-groups plugin
+[[keys.command]]
+key = "prefix+shift+g"
+type = "plugin_action"
+command = "yojahny55.space-groups.open-picker"
+description = "space groups"
+
+# herdr-park: restore a saved (closed) Claude tab/space from a searchable picker
+[[keys.command]]
+key = "prefix+shift+t"
+type = "plugin_action"
+command = "herdr-park.restore"
+description = "restore a parked/closed tab"
