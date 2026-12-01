@@ -4,5 +4,7 @@ set -euo pipefail
 live=$(cat)
 [ -n "$live" ] || live='{}'
 frag={{ joinPath .personalDir "claude-personal/settings.json" | quote }}
+frag_local={{ joinPath .personalDir "local/claude-personal/settings.json" | quote }}
+[ -f "$frag_local" ] || frag_local=/dev/null
 { [ -f "$frag" ] && command -v jq >/dev/null; } || { printf '%s' "$live"; exit 0; }
-jq -s 'reduce .[] as $x ({}; . * $x)' <(printf '%s' "$live") "$frag"
+jq -s 'reduce .[] as $x ({}; . * $x)' <(printf '%s' "$live") "$frag" "$frag_local"

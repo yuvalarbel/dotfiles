@@ -1,15 +1,16 @@
 #!/bin/bash
 # Claude Code also writes this file (/model, plugins, sshConfigs), so it is merged, never replaced:
-# live file, then this repo's tracked keys, then dotfiles-act's. Tracked keys win (jq `*`:
+# live file, then this repo's tracked keys, then dotfiles-act's, then its untracked local/ keys. Tracked keys win (jq `*`:
 # objects merge, arrays are replaced), untracked keys stay as Claude Code wrote them.
 set -euo pipefail
 live=$(cat)
 command -v jq >/dev/null || { printf '%s' "$live"; exit 0; }
 [ -n "$live" ] || live='{}'
-act=/dev/null
+act=/dev/null act_local=/dev/null
 {{- if .act }}
 [ -f {{ joinPath .actDir "claude/settings.json" | quote }} ] && act={{ joinPath .actDir "claude/settings.json" | quote }}
+[ -f {{ joinPath .actDir "local/claude/settings.json" | quote }} ] && act_local={{ joinPath .actDir "local/claude/settings.json" | quote }}
 {{- end }}
-jq -s 'reduce .[] as $x ({}; . * $x)' <(printf '%s' "$live") - "$act" <<'JSON'
+jq -s 'reduce .[] as $x ({}; . * $x)' <(printf '%s' "$live") - "$act" "$act_local" <<'JSON'
 {{ template "claude-settings.json" . }}
 JSON

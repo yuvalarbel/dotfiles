@@ -1,5 +1,5 @@
 # Third-party agent skills, installed with `npx skills` into ~/.agents/skills (linked into ~/.claude/skills).
-# Format: "<github owner/repo> <skill>". Own skills live in this repo under skills/.
+# Format: "<github owner/repo> <skill>". Own skills live in this repo under skills/ (or in dotfiles-act).
 thirdPartySkills:
   - vercel-labs/skills find-skills
   - herdrdev/herdr herdr

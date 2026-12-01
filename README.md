@@ -32,7 +32,8 @@ home/                    chezmoi source (target: ~)
   .chezmoiscripts/       brew bundle, macOS defaults, skills, private-repo links, launchd
   .chezmoitemplates/     tracked Claude settings keys
   dot_zshrc, dot_zshrc.d/  shell
-  dot_claude/, dot_agents/, dot_codex/   agent instructions, settings merge, skills
+  dot_claude/, dot_agents/, dot_codex/   agent instructions, settings merge, skill links
+skills/                  own skills (linked to ~/.agents/skills, and from ~/.claude/skills)
   dot_local/bin/dot      the sync CLI
 Brewfile                 Homebrew packages (brew bundle)
 config/karabiner/        linked whole, since Karabiner rewrites its file

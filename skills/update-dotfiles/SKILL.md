@@ -34,8 +34,14 @@ For each section of the report:
 
 Public only if it would be fine on a public GitHub page. Anything naming Act, its tools, accounts, tenants, hosts or
 colleagues goes to `dotfiles-act`; private projects, personal accounts and the personal Claude/Codex setup go to
-`dotfiles-personal`. A file mixing both gets split along the slots (e.g. a new `~/.zshrc.d/` file per repo). Secrets go to no
-repo: `~/.zshrc.local`, `~/.gitconfig.local`, or 1Password.
+`dotfiles-personal`. A file mixing both gets split along the slots (e.g. a new `~/.zshrc.d/` file per repo).
+
+Inside a private repo, anything dangerous or non-compliant to keep in git goes to its untracked `local/` layer instead
+of `home/`: customer names or ids, cloud account ids, SSO URLs, internal hosts and buckets, security posture
+(e.g. Claude `autoMode`), agent memory. Add a new identifier of that kind to `local/.leak-patterns`. Secrets (passwords,
+tokens, keys) go to no repo: 1Password, or `~/.zshrc.local` / `~/.gitconfig.local`.
+
+New skills go to `~/.agents/skills/<name>` with a `~/.claude/skills/<name>` symlink to it.
 
 ## 3. Propose, then wait
 

@@ -25,6 +25,16 @@ repos() {
   return 0
 }
 private_repos() { repos | grep -v '^public '; }
+# Each private repo has a tracked layer (<repo>/home) and an untracked one (<repo>/local/home, gitignored)
+# for content too sensitive for git. Both are linked the same way.
+private_layers() {
+  local name dir
+  private_repos | while read -r name dir; do
+    echo "$name $dir"
+    [ -d "$dir/local/home" ] && echo "$name-local $dir/local"
+  done
+  return 0
+}
 repo_path() { repos | awk -v n="$1" '$1==n {print $2}'; }
 
 usage() {
@@ -49,10 +59,14 @@ link_units() {
   local dir="$1" d
   local dl; dl=$(grep -vE '^\s*(#|$)' "$dir/.dirlinks" 2>/dev/null)
   printf '%s\n' "$dl" | while read -r d; do [ -n "$d" ] && [ -d "$dir/home/$d" ] && echo "$d"; done
-  (cd "$dir/home" && find . -type f ! -name .DS_Store | sed 's|^\./||') | while read -r d; do
+  (cd "$dir/home" && find . \( -type f -o -type l \) ! -name .DS_Store | sed 's|^\./||') | while read -r d; do
     printf '%s\n' "$dl" | while read -r p; do [ -n "$p" ] && case "$d" in "$p"/*) echo skip; break ;; esac; done | grep -q skip || echo "$d"
   done
 }
+
+# A unit that is itself a symlink in the repo (e.g. ~/.claude/skills/x -> ../../.agents/skills/x) is
+# recreated in ~ with the same target; any other unit is linked to its repo path.
+link_target() { if [ -L "$1" ]; then readlink "$1"; else echo "$1"; fi; }
 
 same_content() {
   if [ -d "$1" ]; then diff -rq -x .DS_Store "$1" "$2" >/dev/null 2>&1; else cmp -s "$1" "$2"; fi
@@ -61,15 +75,15 @@ same_content() {
 cmd_link() {
   local force=0 dry=0
   case "${1:-}" in --force) force=1 ;; --dry-run) dry=1 ;; esac
-  local name dir src rel dst manifest new_manifest
+  local name dir src rel dst want manifest new_manifest
   [ "$dry" = 1 ] || clone_private
-  private_repos | while read -r name dir; do
+  private_layers | while read -r name dir; do
     [ -d "$dir/home" ] || { warn "$name: $dir/home missing (clone it: dot pull)"; continue; }
     manifest="$STATE/$name.links"; new_manifest="$manifest.new"; : > "$new_manifest"
     link_units "$dir" | while read -r rel; do
-      src="$dir/home/$rel"; dst="$HOME/$rel"
+      src="$dir/home/$rel"; dst="$HOME/$rel"; want="$(link_target "$src")"
       echo "$rel" >> "$new_manifest"
-      if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then continue; fi
+      if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$want" ]; then continue; fi
       if [ "$dry" = 1 ]; then
         if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then echo "$name new        ~/$rel"
         elif [ ! -L "$dst" ] && same_content "$src" "$dst"; then echo "$name same→link  ~/$rel"
@@ -83,7 +97,7 @@ cmd_link() {
         else warn "$name: ~/$rel differs from the repo; adopt it (dot adopt) or rerun with --force"; continue
         fi
       fi
-      ln -s "$src" "$dst"
+      ln -s "$want" "$dst"
       say "$name: linked ~/$rel"
     done
     [ "$dry" = 1 ] && { rm -f "$new_manifest"; continue; }
@@ -91,7 +105,9 @@ cmd_link() {
     if [ -f "$manifest" ]; then
       grep -vxF -f "$new_manifest" "$manifest" | while read -r rel; do
         dst="$HOME/$rel"
-        if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$dir/home/$rel" ]; then rm -f "$dst"; say "$name: unlinked ~/$rel"; fi
+        if [ -L "$dst" ]; then
+          case "$(readlink "$dst")" in "$dir"/*) rm -f "$dst"; say "$name: unlinked ~/$rel" ;; *) [ -e "$dst" ] || { rm -f "$dst"; say "$name: unlinked ~/$rel"; } ;; esac
+        fi
       done
     fi
     mv "$new_manifest" "$manifest"
@@ -124,11 +140,11 @@ unmanaged_new() {
 
 broken_links() {
   local name dir rel dst
-  private_repos | while read -r name dir; do
+  private_layers | while read -r name dir; do
     [ -d "$dir/home" ] || continue
     link_units "$dir" | while read -r rel; do
       dst="$HOME/$rel"
-      [ -L "$dst" ] && [ "$(readlink "$dst")" = "$dir/home/$rel" ] && continue
+      [ -L "$dst" ] && [ "$(readlink "$dst")" = "$(link_target "$dir/home/$rel")" ] && continue
       echo "$name ~/$rel"
     done
   done
@@ -212,7 +228,7 @@ cmd_status() {
 private_patterns() {
   local name dir
   echo '/Users/[A-Za-z]'
-  private_repos | while read -r name dir; do [ -f "$dir/.leak-patterns" ] && grep -vE '^\s*(#|$)' "$dir/.leak-patterns"; done
+  private_repos | while read -r name dir; do cat "$dir/.leak-patterns" "$dir/local/.leak-patterns" 2>/dev/null | grep -vE '^\s*(#|$)'; done
   return 0
 }
 
