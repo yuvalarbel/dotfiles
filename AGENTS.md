@@ -54,8 +54,9 @@ Installers append to `~/.zshrc`, `~/.zprofile` and `~/.gitconfig`, so the dotfil
 ## Rules
 
 - Nothing work- or private-project-specific in this repo. The pre-commit hook rejects lines matching the local layers'
-  `.leak-patterns`, absolute `/Users/` paths, and a work commit identity; add a pattern when a new private name
-  appears. In a private repo the hook rejects the identifiers in its own local layer's `.leak-patterns`. Without the
+  `.public-leak-patterns` (private names) and `.leak-patterns` (identifiers), absolute `/Users/` paths, and a work
+  commit identity; add a pattern when a new private name appears. In a private repo the hook rejects the identifiers
+  in its own local layer's `.leak-patterns`. Without the
   local layers (another machine), only gitleaks and the generic checks run.
 - Files that a tool also writes are merged (`modify_`), never added whole.
 - Keep `chezmoi apply` idempotent and offline-safe: network work (brew, skills) only in `run_onchange_` scripts.

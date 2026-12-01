@@ -62,5 +62,6 @@ dot leaks          # gitleaks on every repo + private patterns on the public one
 dot push -m "<what changed, by area>"
 ```
 
-If `dot leaks` reports a hit, move the content to the private repo or add a `.leak-patterns` entry there for a new
+If `dot leaks` reports a hit, move the content to the private repo or local layer, or add an entry to the local layer's
+`.public-leak-patterns` (a name) or `.leak-patterns` (an identifier) for a new
 private name; never push over a hit. Report what moved where, the commit per repo, and anything skipped and why.

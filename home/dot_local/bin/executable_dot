@@ -247,7 +247,7 @@ cmd_status() {
 private_patterns() {
   local name dir
   echo '/Users/[A-Za-z]'
-  private_repos | while read -r name dir; do cat "$dir/.leak-patterns" "$LOCAL_ROOT/$name/.leak-patterns" 2>/dev/null | grep -vE '^\s*(#|$)'; done
+  private_repos | while read -r name dir; do cat "$LOCAL_ROOT/$name/.leak-patterns" "$LOCAL_ROOT/$name/.public-leak-patterns" 2>/dev/null | grep -vE '^\s*(#|$)'; done
   return 0
 }
 
@@ -259,6 +259,11 @@ cmd_leaks() {
     if command -v gitleaks >/dev/null; then
       gitleaks dir "$dir" --no-banner --redact -l error >/dev/null 2>&1 || { warn "$name: gitleaks found secrets (gitleaks dir $dir)"; rc=1; }
     else warn "gitleaks not installed; secret scan skipped"; fi
+    if [ "$name" != public ] && [ -s "$LOCAL_ROOT/$name/.leak-patterns" ]; then
+      local ids
+      ids=$(git -C "$dir" ls-files -co --exclude-standard -z | (cd "$dir" && xargs -0 grep -lIiE -f <(grep -vE '^\s*(#|$)' "$LOCAL_ROOT/$name/.leak-patterns") 2>/dev/null) || true)
+      if [ -n "$ids" ]; then warn "$name: files contain identifiers kept local-only:"; printf '%s\n' "$ids" | sed 's/^/    /'; rc=1; fi
+    fi
     if [ "$name" = public ]; then
       pats=$(private_patterns)
       if [ -n "$pats" ]; then
