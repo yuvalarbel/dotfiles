@@ -1,6 +1,7 @@
 {{- if not .ci -}}
 #!/bin/bash
-# Installs the third-party skills listed in .chezmoidata/skills.yaml that are missing.
+# Installs the third-party skills listed in .chezmoidata/skills.yaml that are missing, into ~/.agents/skills
+# (Codex reads it there) with a ~/.claude/skills symlink.
 # Updates are deliberate: `npx skills update -g`.
 # {{ .thirdPartySkills | toJson | sha256sum }}
 set -uo pipefail
@@ -13,7 +14,7 @@ while read -r source skill; do
     echo "[skills] ~/.claude/skills/$skill is a local copy; remove it to install $skill from $source"; continue
   fi
   echo "[skills] installing $skill from $source"
-  (cd "$HOME" && npx -y skills add "$source" -g -s "$skill" -a claude-code -y) || echo "[skills] $skill failed"
+  (cd "$HOME" && npx -y skills add "$source" -g -s "$skill" -a claude-code codex -y) || echo "[skills] $skill failed"
 done <<'LIST'
 {{ range .thirdPartySkills }}{{ . }}
 {{ end -}}
