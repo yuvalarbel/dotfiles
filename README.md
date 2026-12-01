@@ -31,7 +31,7 @@ home/                    chezmoi source (target: ~)
   .chezmoidata/          third-party skills list
   .chezmoiscripts/       brew bundle, macOS defaults, skills, private-repo links, launchd
   .chezmoitemplates/     tracked Claude settings keys
-  dot_zshrc, dot_zshrc.d/  shell
+  modify_dot_zshrc.tmpl, dot_zshrc.d/  shell (the repo owns a marked block; installer lines stay local)
   dot_claude/, dot_agents/, dot_codex/   agent instructions, settings merge, skill links
 skills/                  own skills (linked to ~/.agents/skills, and from ~/.claude/skills)
   dot_local/bin/dot      the sync CLI

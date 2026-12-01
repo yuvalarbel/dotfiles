@@ -1,0 +1,16 @@
+#!/bin/bash
+# ~/.zprofile: the dotfiles own only the block between the markers below. Lines that installers (or you) add
+# outside it stay machine-local and are never tracked, so tool-written config cannot reach the repos.
+set -euo pipefail
+begin='# >>> dotfiles: managed by chezmoi, edit in the dotfiles repo >>>'
+end='# <<< dotfiles <<<'
+current=$(cat; printf x); current=${current%x}
+block=$(cat <<'MANAGED'
+{{ template "zprofile" . }}
+MANAGED
+)
+if [[ "$current" == *"$begin"* && "$current" == *"$end"* ]]; then
+  printf '%s%s\n%s\n%s%s' "${current%%"$begin"*}" "$begin" "$block" "$end" "${current#*"$end"}"
+else
+  printf '%s\n%s\n%s\n%s' "$begin" "$block" "$end" "$current"
+fi

@@ -1,0 +1,8 @@
+[user]
+	name = {{ .gitName }}
+	email = {{ .gitEmail }}
+# ~/.gitconfig stays machine-local: git and other tools write to it (e.g. `git maintenance register`) and it
+# overrides this file. Private repos add their settings through these includes.
+[include]
+	path = ~/.config/git/act.gitconfig
+	path = ~/.config/git/personal.gitconfig

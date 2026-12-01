@@ -60,8 +60,5 @@ command -v tilt >/dev/null && source <(tilt completion zsh)
 
 export DOCKER_HOST="unix://$HOME/.orbstack/run/docker.sock"
 
-# Machine-only, never tracked (secrets, experiments).
-[ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"
-
 # Dotfiles drift notice, from the daily `dot status` check.
 [ -s "$HOME/.cache/dot/status" ] && printf '\033[33m[dot]\033[0m %s (run: dot status)\n' "$(cat "$HOME/.cache/dot/status")"

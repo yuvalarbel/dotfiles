@@ -18,7 +18,8 @@ dot status
 For each section of the report:
 
 - **Repo uncommitted changes**: edits made through a symlink. Read `git -C <repo> diff`; they are already in the right repo.
-- **chezmoi drift** (`M` rows): `chezmoi diff <path>`, where `-` is the machine and `+` is the repo. For a plain file the machine wins:
+- **chezmoi drift** (`M` rows): `chezmoi diff <path>`, where `-` is the machine and `+` is the repo. For `~/.zshrc` and
+  `~/.zprofile` only the marked block is tracked: port a change inside it into `home/.chezmoitemplates/`. For a plain file the machine wins:
   `chezmoi add <path>`. For a template or `modify_` source (`chezmoi source-path <path>`), port the change into the template
   or the tracked JSON fragment it merges. For `~/.claude/settings.json`, decide which fragment owns the key: public
   `home/.chezmoitemplates/claude-settings.json`, or `dotfiles-act/claude/settings.json` for anything work-specific.
@@ -36,12 +37,16 @@ Public only if it would be fine on a public GitHub page. Anything naming Act, it
 colleagues goes to `dotfiles-act`; private projects, personal accounts and the personal Claude/Codex setup go to
 `dotfiles-personal`. A file mixing both gets split along the slots (e.g. a new `~/.zshrc.d/` file per repo).
 
+Files or lines that a tool installs or writes (Act `task local-setup`, dx, Iru/Kandji, IDE installers) are tracked
+nowhere: leave them, including lines they append to `~/.zshrc` outside the managed block.
+
 Anything work or private that is dangerous or non-compliant to keep in git goes to the local layer instead of a repo
 (`dot adopt <path> act-local|personal-local`, stored in `~/.local/share/dotfiles-local/<name>/`): customer names or ids, cloud account ids, SSO URLs, internal hosts and buckets, security posture
 (e.g. Claude `autoMode`), agent memory. Add a new identifier of that kind to that layer's `.leak-patterns`. The local layer never syncs to other machines. Secrets (passwords,
-tokens, keys) go to no repo: 1Password, or `~/.zshrc.local` / `~/.gitconfig.local`.
+tokens, keys) go to no repo: 1Password.
 
-New skills go to `~/.agents/skills/<name>` with a `~/.claude/skills/<name>` symlink to it.
+New shared skills go to `~/.agents/skills/<name>` with a `~/.claude/skills/<name>` symlink to it. Work skills go to the
+act local layer (`~/.claude/skills/<name>` only), never `~/.agents/skills`, which the personal agents also read.
 
 ## 3. Propose, then wait
 

@@ -133,7 +133,7 @@ unmanaged_new() {
       abs="$HOME/$f"
       if [ -L "$abs" ]; then
         target="$(readlink "$abs")"
-        case "$target" in "${DOTFILES_ACT:-/nonexistent}"/*|"${DOTFILES_PERSONAL:-/nonexistent}"/*|*/.agents/skills/*) continue ;; esac
+        case "$target" in "${DOTFILES_ACT:-/nonexistent}"/*|"${DOTFILES_PERSONAL:-/nonexistent}"/*|"$LOCAL_ROOT"/*|*/.agents/skills/*) continue ;; esac
       fi
       # Third-party skills come from .chezmoidata/skills.yaml via `npx skills`; its lock lists them.
       case "$f" in .agents/skills/*)
@@ -158,6 +158,18 @@ broken_links() {
 brewfiles() {
   local name dir
   repos | while read -r name dir; do [ -f "$dir/Brewfile" ] && echo "$dir/Brewfile"; done
+  return 0
+}
+
+# Brewfiles owned by other tools (listed in a private repo's .extra-brewfiles): their packages count as
+# known, so they are never reported as untracked, but dot never installs from them.
+extra_brewfiles() {
+  local name dir f
+  private_repos | while read -r name dir; do
+    grep -vE '^\s*(#|$)' "$dir/.extra-brewfiles" 2>/dev/null | while read -r f; do
+      f="${f/#\~/$HOME}"; [ -f "$f" ] && echo "$f"
+    done
+  done
   return 0
 }
 
@@ -202,10 +214,12 @@ cmd_status() {
   fi
 
   if command -v brew >/dev/null; then
-    local bf; bf="$CACHE/Brewfile.all"; brewfiles | xargs cat > "$bf" 2>/dev/null || true
+    local bf known; bf="$CACHE/Brewfile.all"; known="$CACHE/Brewfile.known"
+    brewfiles | xargs cat > "$bf" 2>/dev/null
+    { cat "$bf"; extra_brewfiles | xargs cat 2>/dev/null; } > "$known"
     if [ -s "$bf" ]; then
       if ! brew bundle check --no-upgrade --file="$bf" >/dev/null 2>&1; then issues="$issues, ""brew: Brewfile packages missing"; out+="$(c 1 'brew'): Brewfile packages not installed (dot apply)"$'\n'; fi
-      line=$(brew bundle cleanup --file="$bf" 2>/dev/null | awk '/^Would uninstall (formulae|casks)/ {f=1; next} /^(Would|==>)/ {f=0} f' || true)
+      line=$(brew bundle cleanup --file="$known" 2>/dev/null | awk '/^Would uninstall (formulae|casks)/ {f=1; next} /^(Would|==>)/ {f=0} f' || true)
       if [ -n "$line" ]; then
         n=$(printf '%s\n' "$line" | wc -l | tr -d ' ')
         issues="$issues, ""brew: $n installed but not in a Brewfile"
