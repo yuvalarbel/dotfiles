@@ -51,6 +51,7 @@ dot <command>
   leaks [repo]                           secret + private-pattern scan of a repo's pending changes
   push [-m msg] [-y]                     leak-check, commit and push every repo with changes
   hooks                                  install the git hooks in every repo
+  backup                                 upload each local layer with a .backup-target to 1Password
 EOF
 }
 
@@ -214,6 +215,13 @@ cmd_status() {
     out+="$(c 1 'new configs') (dot adopt <path> <repo>, or add to the ignore list):"$'\n'"$(printf '%s\n' "$line" | sed 's/^/    ~\//')"$'\n'
   fi
 
+  line=$(stale_backups)
+  if [ -n "$line" ]; then
+    n=$(printf '%s\n' "$line" | wc -l | tr -d ' ')
+    issues="$issues, ""$n local layers need a backup"
+    out+="$(c 1 'backup') (dot backup):"$'\n'"$(printf '%s\n' "$line" | sed 's/^/    /')"$'\n'
+  fi
+
   if command -v brew >/dev/null; then
     local bf known; bf="$CACHE/Brewfile.all"; known="$CACHE/Brewfile.known"
     brewfiles | xargs cat > "$bf" 2>/dev/null
@@ -352,6 +360,52 @@ cmd_hooks() {
   say "git hooks installed"
 }
 
+# ---------- backup ----------
+# A local layer is backed up when it holds a .backup-target line: "<1Password account> [vault]" (no vault: the
+# account's Private/Employee vault). Each run replaces one 1Password document, dotfiles-local-<name>.tar.gz.
+BACKUP_MAX_AGE_DAYS=7
+backup_layers() {
+  local d
+  for d in "$LOCAL_ROOT"/*/; do
+    d=${d%/}
+    [ -f "$d/.backup-target" ] && echo "$(basename "$d") $d"
+  done
+  return 0
+}
+
+stale_backups() {
+  local name dir last now
+  now=$(date +%s)
+  while read -r name dir; do
+    last=$(cat "$STATE/backup-$name" 2>/dev/null || echo 0)
+    if [ "$last" = 0 ]; then echo "$name-local: never backed up"
+    elif [ $(( (now - last) / 86400 )) -ge "$BACKUP_MAX_AGE_DAYS" ]; then echo "$name-local: last backup $(( (now - last) / 86400 )) days ago"; fi
+  done < <(backup_layers)
+  return 0
+}
+
+cmd_backup() {
+  command -v op >/dev/null || { echo "dot backup: needs the 1Password CLI (brew install --cask 1password-cli)" >&2; return 1; }
+  local name dir account vault title rc=0 found=0
+  local -a where
+  while read -r name dir; do
+    found=1
+    read -r account vault < "$dir/.backup-target"
+    where=(--account "$account"); [ -n "$vault" ] && where+=(--vault "$vault")
+    title="dotfiles-local-$name.tar.gz"
+    local -a upload=(create - --title "$title")
+    op item get "$title" "${where[@]}" >/dev/null 2>&1 && upload=(edit "$title" -)
+    if tar -czf - -C "$LOCAL_ROOT" "$name" | op document "${upload[@]}" --file-name "$title" "${where[@]}" >/dev/null; then
+      date +%s > "$STATE/backup-$name"
+      say "backed up $name-local to 1Password ($account${vault:+, $vault})"
+    else
+      warn "backup of $name-local failed"; rc=1
+    fi
+  done < <(backup_layers)
+  [ "$found" = 1 ] || warn "no local layer has a .backup-target"
+  return $rc
+}
+
 cmd="${1:-status}"; shift || true
 case "$cmd" in
   status) cmd_status "$@" ;;
@@ -362,6 +416,7 @@ case "$cmd" in
   leaks) cmd_leaks "$@" ;;
   push) cmd_push "$@" ;;
   hooks) cmd_hooks ;;
+  backup) cmd_backup ;;
   -h|--help|help) usage ;;
   *) usage; exit 2 ;;
 esac

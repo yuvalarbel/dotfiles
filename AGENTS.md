@@ -18,7 +18,8 @@ workflow.
 
 Private repos and local layers are plain mirrors: every file under their `home/` is symlinked to the same path under
 `~` by `dot link` (folders listed in `.dirlinks` are linked whole), so edits through a link are edits in the source.
-The local layer does not sync between machines; it is backed up only by whatever backs up the disk (Time Machine).
+The local layer does not sync between machines. `dot backup` uploads each local layer that has a `.backup-target`
+(`<1Password account> [vault]`) to 1Password as one document; `dot status` flags a backup older than 7 days.
 
 ## Tool-owned config
 
