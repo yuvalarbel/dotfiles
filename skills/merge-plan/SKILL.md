@@ -36,6 +36,12 @@ the PR's head branch. A PR with no matching session gets "no session found", nev
 
 **Reviewer**: who understands the part of the code this PR changes, not just who touched its files.
 
+Run steps 1 to 3 as one Haiku subagent per PR (`model: "haiku"`), all in parallel, each given the
+PR number, its files, the user's name and these three steps; each returns at most five lines per
+candidate (what they built or reviewed here, with PR numbers) and its pick. A runtime without Claude
+subagents runs them inline. You choose from their returns and open a PR yourself only to settle a
+tie.
+
 1. Candidates: the `.github/CODEOWNERS` team for its paths, and the most frequent recent authors of
    its files (`git log --since=12.months --format='%an' -- <files> | sort | uniq -c | sort -rn`),
    leaving out the user and bots.
