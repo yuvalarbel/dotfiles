@@ -45,8 +45,8 @@ Anything work or private that is dangerous or non-compliant to keep in git goes 
 (e.g. Claude `autoMode`), agent memory. Add a new identifier of that kind to that layer's `.leak-patterns`. The local layer never syncs to other machines. Secrets (passwords,
 tokens, keys) go to no repo: 1Password.
 
-New shared skills go to `~/.agents/skills/<name>` with a `~/.claude/skills/<name>` symlink to it. Work skills go to the
-act local layer (`~/.claude/skills/<name>` only), never `~/.agents/skills`, which the personal agents also read.
+New shared skills go to `~/.agents/skills/<name>` with a `~/.claude/skills/<name>` symlink to it. Work skills go to
+`dotfiles-act` (`~/.claude/skills/<name>` only, folder listed in its `.dirlinks`), never `~/.agents/skills`, which the personal agents also read.
 
 ## 3. Propose, then wait
 

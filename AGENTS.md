@@ -10,9 +10,9 @@ workflow.
 | Content | Goes to | Path |
 |---|---|---|
 | Generic shell, git, terminal, editor, macOS, Homebrew, own generic skills | this repo | `home/` in chezmoi naming, `skills/`, `Brewfile` |
-| Work content that is harmless in a private git repo (directory aliases, generic settings) | `dotfiles-act` | `home/<path under ~>`, `claude/settings.json`, `Brewfile` |
+| Work content that is harmless in a private git repo (directory aliases, generic settings, work skills) | `dotfiles-act` | `home/<path under ~>`, `claude/settings.json`, `Brewfile` |
 | Private projects and the personal Claude/Codex accounts | `dotfiles-personal` | `home/<path under ~>`, `claude-personal/settings.json`, `Brewfile` |
-| Anything dangerous, privacy-sensitive or non-compliant in git: customer names or ids, account ids, SSO URLs, internal tool and infra details, security posture, work skills, agent memory | the local layer, never committed | `~/.local/share/dotfiles-local/<act\|personal>/` (same layout as a repo root) |
+| Anything dangerous, privacy-sensitive or non-compliant in git: customer names or ids, account ids, SSO URLs, internal tool and infra details, security posture, agent memory | the local layer, never committed | `~/.local/share/dotfiles-local/<act\|personal>/` (same layout as a repo root) |
 | Files or lines that a tool installs or writes (Act `task local-setup`, dx, Iru/Kandji, IDE installers) | nowhere | left as they are; see "Tool-owned config" |
 | Secrets (passwords, tokens, keys) | nowhere | 1Password |
 
@@ -48,7 +48,7 @@ Installers append to `~/.zshrc`, `~/.zprofile` and `~/.gitconfig`, so the dotfil
   - Shared skills live in `~/.agents/skills/<name>` (read by Codex and other agents, including the personal accounts),
     with `~/.claude/skills/<name>` symlinked to them, the same layout `npx skills` uses. Own ones: this repo's `skills/`.
     Third-party ones: only an entry in `home/.chezmoidata/skills.yaml`.
-  - Work skills stay out of `~/.agents/skills`, so personal agents never load them: they live in the act local layer
+  - Work skills stay out of `~/.agents/skills`, so personal agents never load them: they live in `dotfiles-act`
     under `home/.claude/skills/`, for work Claude only.
   - The personal Claude account keeps its skills in `~/.claude-personal/skills` (dotfiles-personal).
 
