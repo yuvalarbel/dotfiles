@@ -28,20 +28,41 @@ and `gh pr diff <pr> --name-only`. Read diff hunks only when the title, body and
 AGENTS.md, a backend change a client depends on merges, and is confirmed live, before the client
 change. PRs in sibling repos take their place in the same order.
 
+**Sessions**: when the PRs were built in more than one Claude session (an implementation lead's
+workers, parallel sessions), find the session in charge of each PR. Take it from the caller's
+dispatch file when it names one; otherwise list sessions with
+`mcp__ccd_session_mgmt__list_sessions` (`include_archived: true`) and match on `prNumber`, then on
+the PR's head branch. A PR with no matching session gets "no session found", never a guess.
+
+**Reviewer**: who understands the part of the code this PR changes, not just who touched its files.
+
+1. Candidates: the `.github/CODEOWNERS` team for its paths, and the most frequent recent authors of
+   its files (`git log --since=12.months --format='%an' -- <files> | sort | uniq -c | sort -rn`),
+   leaving out the user and bots.
+2. For the top four, find what they did in this area. Their commits on these files and their
+   directories (`git log --author=<name> --format='%h %s' -- <paths>`), with the PR numbers in the
+   subjects; open the three largest of those PRs (`gh pr view <n> --json title,body,files`); and the
+   PRs on these paths they reviewed (`gh pr list --state merged --search "reviewed-by:<login>"`,
+   kept to those touching the paths). Who created the files or the concept is in
+   `git log --diff-filter=A --format='%h %an %s' -- <paths>`.
+3. Drop a candidate whose commits here are only sweeps: renames, lint, formatting, dependency bumps,
+   mass refactors. Choose whoever built, designed, or repeatedly reviewed the specific concept this
+   PR changes. Recency breaks ties.
+
 ## Output
 
 A numbered list in merge order. Per PR, at most eight lines:
 
 1. **Link** and title, its state in a few words (draft or ready, CI, approvals), and the PR it must
-   merge after.
+   merge after. When the PRs span sessions, add the session in charge: `[its title](#<sessionId>)`
+   in chat, or its `link` in a file.
 2. **What it does**: the concrete change, checkable against the diff.
 3. **Why**: written for a reader who knows only the end goal. In one or two plain sentences: which
    part of that goal this PR delivers or unblocks (what works, or becomes possible, once it merges),
    and what still waits on later PRs. Every term is either in the end goal or explained in the
    sentence; plan sections, requirement ids and internal labels stay out.
-4. **Reviewer**: one or two teammates, and why. Take the `.github/CODEOWNERS` team for its paths and
-   the most frequent recent authors of its files
-   (`git log --since=6.months --format='%an' -- <files> | sort | uniq -c | sort -rn`), leaving out
-   the user and bots. Name them; the user requests the reviews.
+4. **Reviewer**: one or two teammates, chosen as in § Gather, each with what they own here in a few
+   words ("built the window bounds in #13059, reviewed both follow-ups"). Name them; the user
+   requests the reviews.
 
 Show it in chat. When a caller names a file, write it there as well.
