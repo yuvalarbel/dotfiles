@@ -13,9 +13,10 @@ and why each one matters.
 
 - **PRs**: those `$ARGUMENTS` names (numbers, URLs, a branch, a stack, or a ticket id whose PRs to
   find with `gh pr list --search <id>`). With none named: the PRs this session opened or worked on,
-  then the open PRs on the current stack (`gh stack view`). If that still finds nothing, ask.
+  then the open PRs on the current stack (`gh stack view` when `gh stack --help` succeeds; otherwise
+  `gh pr list --head <current branch>` and the PRs based on it). If that still finds nothing, ask.
 - **End goal**: the outcome the user is after, in their words, from the first source that has it:
-  the goal in `$ARGUMENTS`, `TASK` in `.autonomous-agent/progress.md`, the ticket's title and
+  the goal in `$ARGUMENTS`, `TASK` in `.agent-team/progress.md`, the ticket's title and
   description, or the user's first request in this conversation.
 
 ## Gather
@@ -30,9 +31,10 @@ change. PRs in sibling repos take their place in the same order.
 
 **Sessions**: when the PRs were built in more than one Claude session (an implementation lead's
 workers, parallel sessions), find the session in charge of each PR. Take it from the caller's
-dispatch file when it names one; otherwise list sessions with
-`mcp__ccd_session_mgmt__list_sessions` (`include_archived: true`) and match on `prNumber`, then on
-the PR's head branch. A PR with no matching session gets "no session found", never a guess.
+dispatch file when it names one; otherwise, when the desktop app's session tools are available, list
+sessions with `mcp__ccd_session_mgmt__list_sessions` (`include_archived: true`) and match on
+`prNumber`, then on the PR's head branch. Without them (the plain CLI), leave the session column out. A
+PR with no matching session gets "no session found", never a guess.
 
 **Reviewer**: who understands the part of the code this PR changes, not just who touched its files.
 
@@ -71,7 +73,7 @@ A numbered list in merge order. Per PR, at most eight lines:
    and what still waits on later PRs. Every term is either in the end goal or explained in the
    sentence; plan sections, requirement ids and internal labels stay out.
 4. **Reviewer**: one or two teammates, the judge's pick, each with what they own here in a few
-   words ("built the window bounds in #13059, reviewed both follow-ups"). Name them; the user
+   words ("built the window bounds in #42, reviewed both follow-ups"). Name them; the user
    requests the reviews.
 
 Show it in chat. When a caller names a file, write it there as well.

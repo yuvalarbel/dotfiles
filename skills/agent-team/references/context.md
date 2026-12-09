@@ -1,0 +1,71 @@
+# Context: compact in place
+
+Loaded by every role. Each role is **one session for the life of the run**: same id, same title,
+same place in the sidebar. A session whose context grows is compacted; it is never replaced by a
+spare or a successor. The user finds every role where it was yesterday.
+
+## Thresholds
+
+Check your context with `mcp__ccd_session_mgmt__get_usage` and `"self"`, at most once per round, and
+only on a round of real work.
+
+| Session | Target | Compact mark |
+| --- | --- | --- |
+| Root, design lead, design branches | 120k | 150k |
+| Implementation lead, tester, monitor | 100k | 180k |
+| Workers | — | 200k, or a phase boundary past 150k |
+
+In a run with no implementation lead yet (`plan-only`), the design lead runs its budget guard
+(`roles/impl-lead.md` § Budget guard).
+
+Keep the context near the target: load files by section and decisions by id, and leave sweeps, logs
+and raw output in subagents and files.
+
+## At the compact mark
+
+1. **Write the packet.** Update your checkpoint, then add a `## Packet` section to it, at most 2k
+   tokens: objective, binding `D-` ids, open asks, ownership (branches, files), SHAs, next action,
+   background commands and scheduled jobs, live children's ids, and the absolute paths of the files you
+   work from. Replace any older packet.
+2. **Ask once.** Add one line to your asks file, urgency `soon`: "compact me: type `/compact` in
+   [<your title>](#<your id>)". It never blocks anyone, so `focus` lists it after real work.
+3. **Keep working.** Claude Code compacts the session on its own when the context fills, and the
+   packet makes that safe. When the user types `/compact` first, it happens at a calmer point.
+   A worker prefers to reach a commit before the context fills: commit, push (in `dry-run`, commit only), then carry on.
+
+## After a compaction
+
+You see a summary in place of the earlier turns. Before acting:
+
+1. Re-read your role file, your checkpoint (its packet first), `RUN/roster.md`, `RUN/kickoff.md` §
+   Run notes, and your asks file. Ids come from these files, not from the summary.
+2. Check that the packet's background commands still run (`jobs`, or the log they write); restart the
+   missing ones. Recreate any missing scheduled job.
+3. Delete your "compact me" asks line and the packet section, then carry on from the next action.
+
+## Never
+
+- Never start a spare, a successor or a replacement for yourself.
+- Never retitle yourself as "spare", "successor", "2" or similar: your title is your role (`runtime.md`
+  § Titles).
+- Never compact (or ask for it) with uncommitted edits you can't afford to lose; commit first.
+
+## A session that died or is stuck
+
+A session that runs no turn and holds no background work for more than 10 minutes after a message is
+dead. Who restarts it depends on the role:
+
+- **Design lead, implementation lead, tester, monitor:** whoever notices (the root on the user's word,
+  the implementation lead on a missed `ack-by`) adds an asks line, urgency `blocking` if work waits on
+  it: "type `restart <role>` in [Root](#<root id>)". On that user turn, the root starts a fresh session
+  with the **same title**, the role file, and the dead session's checkpoint as the brief; records the
+  new id in `roster.md`; and titles the dead one `✗ <title>`.
+- **Worker:** the implementation lead, per `roles/impl-lead.md` § Recovering a worker.
+- **Design branch:** the design lead opens a new branch for what is left, on a user turn.
+
+The user may also ask for a fresh session for a role that lost its way; the same steps apply.
+
+## Design branches
+
+A branch ends with its mandate. A branch that reaches its compact mark first sends the design lead its
+summary of what is decided and open, then compacts like any role. It never opens a second branch.
