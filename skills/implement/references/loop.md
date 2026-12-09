@@ -123,7 +123,7 @@ Once per layer, after its last unit, all on the same state, independently (no re
 another's verdict). The base is the layer below, or the default branch for the bottom layer.
 - **Codex**: write `.agent-team/layer-<layer>/brief.md` with the layer's purpose, its acceptance, the
   base, the `Conventions` setting, and this task: "Review `git diff <base>` plus untracked files for
-  bugs, unmet acceptance, tests that would pass against broken code, and code that breaks the repo's
+  bugs, unmet acceptance, tests that would pass against broken code or miss the writer prompt's test bar, and code that breaks the repo's
   AGENTS.md rules. At most 15 lines of `file:line — consequence — evidence`, then
   `VERDICT: CLEAN | CHANGES`." Run `bash $S/model.sh layer-review read-only <worktree> <brief> <reply>`
   in the background.

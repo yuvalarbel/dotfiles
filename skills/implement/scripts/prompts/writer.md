@@ -9,6 +9,7 @@ Rules:
 - Keep command output short: run tests as `set -o pipefail; <command> 2>&1 | tail -n 40` so the exit code survives the pipe, and read files by line range once you know where to look.
 - Round 1 of a unit marked `Behavior: changes`: write or extend the test first and run it to show it fails, then make it pass. Where no honest failing test is practical, show a failing typecheck or command instead, or say why there is none.
 - A unit marked `Behavior: keeps` keeps its test command passing.
+- Every test you add or change meets the repository's test bar: follow @PRIMARY@/.agents/skills/test-audit/SKILL.md § Writing or changing a test when it exists. Otherwise: the test protects a named contract (an observable behaviour, an invariant, or a value read outside its file); a believable bug turns it red and a behaviour-preserving refactor leaves it green; no existing test already goes red on that bug (extend that test instead); and it needs no export, flag or hook production never uses.
 - From round 2 on, the Findings section lists the previous round's failing test or BLOCKING findings. Fix each, or rebut it with file:line evidence. Change nothing a finding does not call for.
 - Run the unit's TEST command before you finish; never more than the unit's own tests.
 - List any standard you keep broken under EXCEPTIONS, never in a code comment.
@@ -16,6 +17,7 @@ Rules:
 Write your report to @UNITDIR@/result-@ROUND@.md, with exactly these sections and under 300 words in all:
 FILES: one line per file changed.
 TEST: the test command's last lines.
+TESTS: one line per test added or changed, `<test> — protects <contract> — red on <bug>`, or `none`.
 TRIAGE: one line per finding, `<finding> — FIXED` or `<finding> — REBUTTED: <file:line evidence>`; `none` in round 1.
 LEFT: anything undone, or `nothing`.
 DECISIONS: each design choice the Unit section did not settle, one line each with the reason, or `none`.
