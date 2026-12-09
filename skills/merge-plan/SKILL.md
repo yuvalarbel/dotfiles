@@ -36,24 +36,27 @@ the PR's head branch. A PR with no matching session gets "no session found", nev
 
 **Reviewer**: who understands the part of the code this PR changes, not just who touched its files.
 
-Run steps 1 to 3 as one Haiku subagent per PR (`model: "haiku"`), all in parallel, each given the
-PR number, its files, the user's name and these three steps; each returns at most five lines per
-candidate (what they built or reviewed here, with PR numbers) and its pick. A runtime without Claude
-subagents runs them inline. You choose from their returns and open a PR yourself only to settle a
-tie.
+Three stages, all PRs at once. A runtime without Claude subagents runs them inline.
 
-1. Candidates: the `.github/CODEOWNERS` team for its paths, and the most frequent recent authors of
-   its files (`git log --since=12.months --format='%an' -- <files> | sort | uniq -c | sort -rn`),
-   leaving out the user and bots.
-2. For the top four, find what they did in this area. Their commits on these files and their
-   directories (`git log --author=<name> --format='%h %s' -- <paths>`), with the PR numbers in the
-   subjects; open the three largest of those PRs (`gh pr view <n> --json title,body,files`); and the
-   PRs on these paths they reviewed (`gh pr list --state merged --search "reviewed-by:<login>"`,
-   kept to those touching the paths). Who created the files or the concept is in
-   `git log --diff-filter=A --format='%h %an %s' -- <paths>`.
-3. Drop a candidate whose commits here are only sweeps: renames, lint, formatting, dependency bumps,
-   mass refactors. Choose whoever built, designed, or repeatedly reviewed the specific concept this
-   PR changes. Recency breaks ties.
+1. **Candidates** (you, one command per PR, no subagent): the `.github/CODEOWNERS` team for its
+   paths, and the most frequent recent authors of its files
+   (`git log --since=12.months --format='%an' -- <files> | sort | uniq -c | sort -rn`), leaving out
+   the user and bots. Keep the top four.
+2. **Evidence swarm**: one Haiku subagent (`model: "haiku"`) per probe, every probe of every PR in
+   parallel. Give each the PR number, its paths and one probe; it returns at most three lines
+   of facts with PR numbers and no opinion. The probes:
+   - per candidate, **built**: their commits on these paths and directories
+     (`git log --author=<name> --format='%h %s' -- <paths>`), the three largest of those PRs opened
+     (`gh pr view <n> --json title,body,files`), and in a phrase each, the concept it built;
+   - per candidate, **reviewed**: the merged PRs on these paths they reviewed
+     (`gh pr list --state merged --search "reviewed-by:<login>"`, kept to those touching the paths);
+   - per PR, **origin**: who created the files or the concept
+     (`git log --diff-filter=A --format='%h %an %s' -- <paths>`).
+3. **Judge**: one Sonnet subagent (`model: "sonnet"`) per PR, in parallel, given the PR's title and
+   one-line purpose and its probes' facts. It drops a candidate whose commits here are only sweeps
+   (renames, lint, formatting, dependency bumps, mass refactors), picks whoever built, designed or
+   repeatedly reviewed the specific concept this PR changes (recency breaks ties), and returns one or
+   two names, each with what they own here in a few words.
 
 ## Output
 
@@ -67,7 +70,7 @@ A numbered list in merge order. Per PR, at most eight lines:
    part of that goal this PR delivers or unblocks (what works, or becomes possible, once it merges),
    and what still waits on later PRs. Every term is either in the end goal or explained in the
    sentence; plan sections, requirement ids and internal labels stay out.
-4. **Reviewer**: one or two teammates, chosen as in § Gather, each with what they own here in a few
+4. **Reviewer**: one or two teammates, the judge's pick, each with what they own here in a few
    words ("built the window bounds in #13059, reviewed both follow-ups"). Name them; the user
    requests the reviews.
 
