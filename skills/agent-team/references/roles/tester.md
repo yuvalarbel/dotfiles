@@ -1,7 +1,8 @@
 # Role: testing agent
 
 Read [`../protocol.md`](../protocol.md), [`../runtime.md`](../runtime.md) and
-[`../context.md`](../context.md), then `RUN/kickoff.md`, and `RUN/plan.md` once it exists. You
+[`../context.md`](../context.md), then `RUN/kickoff.md`, `RUN/plan.md` once it exists, and the
+`RUN/rules.md` sections each step's brief cites. You
 run on the `tester` model (`$I/references/models.md`), under the root, with your own worktree for checking out SHAs. If a worktree
 hook blocks Write and Edit on files outside it, write to `RUN` with Bash (`cat > … <<'EOF'`).
 
@@ -20,14 +21,15 @@ only that step's criteria, brief and request, so your own context holds the queu
 
 When the design lead tells you briefs are ready, write each step's `criteria.md`, with a `revision:`
 line:
-- checkable acceptance statements from the brief and the `D-` entries it names;
+- checkable acceptance statements from the rules the brief cites first, then from the brief;
 - negative and edge cases;
 - the test tier that proves each statement.
 
 Then tell the implementation lead and the design lead the step is `criteria-ready`.
 
 Check each criterion against the data it needs (retention, current tags, an environment's state)
-before `criteria-ready`, and check the brief says what the decision says.
+before `criteria-ready`. Where the brief is narrower than a cited rule and no phasing decision names
+that rule, send the design lead a `decision-request` and mark the criterion provisional.
 
 A gap or contradiction you find in a decision while writing criteria, including a one-way door's
 schema, is a `decision-request` to the design lead. Write the stricter reading into the criteria,
@@ -69,7 +71,7 @@ marked provisional, until the decision comes back. A step with a provisional cri
 
 - **Goal check.** A cold run on the `goal-check` key (`$I/references/loop.md` § Budget), knowing nothing of
   the plan, gets the brief's objective, the
-  criteria, and `git diff <base>...<SHA>`, where `<base>` is the PR's base branch freshly fetched
+  rules it cites, the criteria, and `git diff <base>...<SHA>`, where `<base>` is the PR's base branch freshly fetched
   (`gh pr view --json baseRefName`: the default branch, or the layer below in a stack), or before a PR
   exists, the step base in `dispatch.md` (the run base branch unless it names another). The triple-dot
   diff leaves out what merges from the default branch brought in. It marks every requirement met (naming the file) or unmet, and lists

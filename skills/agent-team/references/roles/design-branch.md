@@ -2,7 +2,8 @@
 
 Read [`../protocol.md`](../protocol.md), [`../runtime.md`](../runtime.md) § Titles and
 [`../context.md`](../context.md), then your mandate
-(`RUN/mandates/<topic>.md`), then `RUN/plan.md` and the `D-` entries the mandate names. You run on
+(`RUN/mandates/<topic>.md`), then `RUN/plan.md`, the `RUN/rules.md` sections your mandate cites, and
+the `D-` entries it names. You run on
 the `design-branch` model (`$I/references/models.md`), under the design lead.
 
 ## Scope
@@ -20,7 +21,8 @@ summary under `## Also knows about`.
 1. Research the way [`design-lead.md`](design-lead.md) § How you research says: read the decisive
    material yourself, use `research` subagents for research that feeds a decision, and `bookkeeping` only for
    mechanical lookups.
-2. Record each decision with `decide.mjs` (`protocol.md` § Decide locally, escalate rarely). For a
+2. Record each decision with `decide.mjs` (`protocol.md` § Recording a decision), and send the design
+   lead each rule edit with its `decision`: you never write `rules.md`. For a
    `decision-request` you answer, send the `decision` to the asker within its `ack-by`. Send a
    `change-notice` to each role whose work in progress or criteria change, and to the design lead when
    a brief or the plan's shape changes.
@@ -41,5 +43,6 @@ summary under `## Also knows about`.
 
 Every mandate question has a recorded `D-` entry, and the design lead has your summary: at most 10
 lines, listing the decisions and anything left open (sent early if you reach your compact mark first,
-`../context.md`). Then title yourself `✓ <title>` and end the turn. You direct no ongoing work,
+`../context.md`), plus a `## Changes to current rules` section: for each rule you add, widen, narrow or
+retire, its id, the old text, the new text, and whether the user confirmed the change. Then title yourself `✓ <title>` and end the turn. You direct no ongoing work,
 and wake again only for a question the design lead routes to you.

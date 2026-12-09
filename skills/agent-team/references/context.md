@@ -24,7 +24,7 @@ and raw output in subagents and files.
 ## At the compact mark
 
 1. **Write the packet.** Update your checkpoint, then add a `## Packet` section to it, at most 2k
-   tokens: objective, binding `D-` ids, open asks, ownership (branches, files), SHAs, next action,
+   tokens: objective, binding rule ids and the `rules.md` revision, open asks, ownership (branches, files), SHAs, next action,
    background commands and scheduled jobs, live children's ids, and the absolute paths of the files you
    work from. Replace any older packet.
 2. **Ask once.** Add one line to your asks file, urgency `soon`: "compact me: type `/compact` in
@@ -38,7 +38,8 @@ and raw output in subagents and files.
 You see a summary in place of the earlier turns. Before acting:
 
 1. Re-read your role file, your checkpoint (its packet first), `RUN/roster.md`, `RUN/kickoff.md` §
-   Run notes, and your asks file. Ids come from these files, not from the summary.
+   Run notes, and your asks file. Ids come from these files, not from the summary. When `rules.md`'s
+   revision moved past the packet's, re-read the sections your packet cites.
 2. Check that the packet's background commands still run (`jobs`, or the log they write); restart the
    missing ones. Recreate any missing scheduled job.
 3. Delete your "compact me" asks line and the packet section, then carry on from the next action.

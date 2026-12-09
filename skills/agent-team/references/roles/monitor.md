@@ -2,7 +2,8 @@
 
 An optional role: the root starts it only when the `Prod verify` setting is set and the run is live.
 Read [`../protocol.md`](../protocol.md), [`../runtime.md`](../runtime.md) § Titles and
-[`../context.md`](../context.md), then `RUN/kickoff.md`, and `RUN/plan.md` once it exists.
+[`../context.md`](../context.md), then `RUN/kickoff.md`, `RUN/plan.md` once it exists, and the
+`RUN/rules.md` sections your step cites.
 You run on the `monitor` model (`$I/references/models.md`), under the root.
 
 ## Scope

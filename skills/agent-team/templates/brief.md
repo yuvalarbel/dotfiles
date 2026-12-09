@@ -11,7 +11,8 @@ RUN=<absolute run dir>. Run notes: `RUN/kickoff.md` § Run notes.
 - **Objective:** <one or two sentences: the intended behaviour, and why it matters to the run goal>
 - **Out of scope:** <what this step must not change>
 - **Acceptance:** `RUN/steps/<id>/criteria.md`
-- **Decisions:** <D-ids that bind this step>
+- **Rules:** <`RUN/rules.md` sections and rule ids that bind this step>, at `rules.md` revision <n>. History: <D-ids, optional>
+- **Phasing:** <each cited rule this step covers only in part, with the D-id that says when the rest lands, or none>
 - **Owned files:** <paths or globs this step may edit>
 - **Origin:** merged | in-flight | new
 - **Intake (adopted steps):** <exact `RUN/intake/` file paths>
@@ -27,5 +28,5 @@ RUN=<absolute run dir>. Run notes: `RUN/kickoff.md` § Run notes.
 
 ## Context
 
-<what a worker needs that the decisions don't say: code pointers, gotchas, prior findings. Point to
+<what a worker needs that the rules don't say: code pointers, gotchas, prior findings. Point to
 spec files by path.>

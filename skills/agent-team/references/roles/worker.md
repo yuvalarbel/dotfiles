@@ -1,8 +1,8 @@
 # Role: implementation worker
 
 Read [`../protocol.md`](../protocol.md), [`../runtime.md`](../runtime.md) and
-[`../branch-handover.md`](../branch-handover.md) and [`../context.md`](../context.md), then your brief and
-`steps/<id>/criteria.md`. You run on the `worker` model (`$I/references/models.md`), under the implementation lead, in your own worktree cut
+[`../branch-handover.md`](../branch-handover.md) and [`../context.md`](../context.md), then your brief, the
+`RUN/rules.md` sections it cites, and `steps/<id>/criteria.md`. You run on the `worker` model (`$I/references/models.md`), under the implementation lead, in your own worktree cut
 from the run base branch.
 
 ## Scope
@@ -68,7 +68,7 @@ Follow `$I/references/loop.md`, taking `$I/SKILL.md`'s steps with these override
 | 2. Worktree | Use the worktree you are in. Heavy suites run where the repo's `Heavy runs` setting says. |
 | 3. Plan and critique | The user-approved plan replaces the critique, and the brief is your plan. Draft `## Layers` and the units yourself, in `.agent-team/plan.md`. Needing more than one layer, or a contract change, is a `decision-request`; continue on independent units while you wait. |
 | 4. Units | As `loop.md` § Unit loop writes it: rounds (only a failing test or a BLOCKING finding starts one), the foreground writer with `check` in the background, the summary's first line, and the commit, so give every spec a `COMMIT:` line. Before the layer review, copy `.agent-team/units/advisory.md` into `review.md` § Advisory. |
-| 5. Layer review | As `loop.md` § Layer review writes it, with the brief's Complexity deciding the `complex-review` reviewer. Triage every finding against the brief and `decisions.md`, into `review.md`; the unit loop's BLOCKING rule decides what needs a fix round. |
+| 5. Layer review | As `loop.md` § Layer review writes it, with the brief's Complexity deciding the `complex-review` reviewer. Triage every finding against the brief and the `rules.md` sections it cites, into `review.md`; a deviation from a rule is BLOCKING unless the design lead rules otherwise; the unit loop's BLOCKING rule decides what needs a fix round. |
 | 6. E2e | Send the tester one `test-request` (kinds `step` and `goal-check`) per `protocol.md` § Messages. Continue while it runs. Fix every `finding` it sends. |
 | 7. Prove | The tester runs it |
 | 8. Monitoring | As written, using the brief's expected prod signals when the run has them |

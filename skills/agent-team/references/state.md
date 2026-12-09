@@ -10,7 +10,9 @@ their own role file's pointer, and the bookkeeping subagents through their brief
 | File | Writer | Holds |
 | --- | --- | --- |
 | `plan.md` | Design lead | Goal, revision, base, steps, the dependency graph, and the lifecycle → tracker status mapping when the run uses a tracker ([template](../templates/plan.md)) |
-| `decisions.md` | Every decider, through `scripts/decide.mjs` only | `D-<n>`: decision, rationale, decided by, affected steps, revision |
+| `decisions.md` | Every decider, through `scripts/decide.mjs` only | `D-<n>`: decision, rationale, decided by, affected steps, the rule ids it adds or changes, what it replaces, revision. The history and the reasons, not what holds now. |
+| `rules.md` | Design lead only; a design branch proposes edits with its `decision` | The current rules, one section per topic, each with its source `D-` ids (§ Current rules, [template](../templates/rules.md)) |
+| `conformance/<date>.md` | Design lead | A conformance pass's deviations, each open or fixed (`roles/design-lead.md` § Conformance pass) |
 | `roster.md` | Design lead; the root on a restart | Each standing role: its active session id, model, checkpoint path; each advisor and what it knows |
 | `steps/<id>/brief.md` | Design lead | The step's brief ([template](../templates/brief.md)) |
 | `state.md` | Implementation lead | `## Current`: each step's state, since when, and the evidence |
@@ -28,6 +30,19 @@ their own role file's pointer, and the bookkeeping subagents through their brief
 | `checkpoints/<role>.md` | That role | Checkpoint for the standing roles (`protocol.md` § Checkpoint and STOP) |
 | `STOP` | Implementation lead (budget guard, or the user's word), or the user | When present, every role pauses. Line 1 starts with `budget` or `user`. |
 | `.watch/log` | The watcher | Every PR state change it saw |
+
+## Current rules
+
+`rules.md` says what holds now. Briefs, criteria, reviews and answers about decided behaviour cite
+its rule ids, never a `D-` id alone.
+
+- A rule keeps its id (`R-<topic>-<n>`) for life and is specific enough to test: lists in full, never
+  "the usual filters". It names its source `D-` ids and who confirmed each (user, design lead, branch).
+- Open questions live in its `## Open`, not in a separate file.
+- When `decisions.md` and `rules.md` disagree, `rules.md` wins, and the disagreement is a defect
+  fixed in the same turn.
+- A rule change bumps `rules.md`'s revision line, not `plan.md`'s.
+- A run without `rules.md`, or with suspected drift, follows [`consolidation.md`](consolidation.md).
 
 ## Step lifecycle
 
@@ -80,7 +95,7 @@ publishes them; its brief points here.
 | Page | Source | For | Holds | Republished by, when |
 | --- | --- | --- | --- | --- |
 | **Plan** | `RUN/plan.md` | The team | Every step with its origin, owned files, dependencies, decisions, expected prod signals, and links to sub-plans owned outside the team | Design lead, on a revision |
-| **Status** (the run board) | `RUN/board.md`, rendered from `state.md` | The team, the user and teammates | Each step's state in a line, with its PR link and verdict, plus what changed since the last update. No SHAs, owners or findings. | Implementation lead's round, when a step changed state |
+| **Status** (the run board) | `RUN/board.md`, rendered from `state.md` | The team, the user and teammates | Each step's state in a line, with its PR link and verdict, plus what changed since the last update, and the open deviations in `RUN/conformance/`. No SHAs, owners or findings. | Implementation lead's round, when a step changed state |
 | **Overview** | an HTML page (`RUN/overview.html`) | Teammates | The goal and why it matters, the steps in plain words with their state, what's next, the main risks. No internal jargon, ids only as links. | Design lead on a revision; the implementation lead's round when a step merges or is VERIFIED |
 
 - When an artifact tool is available, publish all three with it (private until the user shares them),

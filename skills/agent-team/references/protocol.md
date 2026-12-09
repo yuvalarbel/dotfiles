@@ -31,7 +31,7 @@ Session operations are the verbs of [`runtime.md`](runtime.md) § Verbs (**start
    A `status` or `test-request` lists each check as `ran on <SHA> (<command>)`, `tester only` or
    `not run`. A cached or empty run is `not run`, and a size or risk word ("small", "cheap") comes with
    a diff stat.
-3. **Reference.** Pass paths, links and `D-` ids, and forward a child's result verbatim.
+3. **Reference.** Pass paths, links, rule ids and `D-` ids, and forward a child's result verbatim.
 4. **Cap and fallback.** Every loop has a cap. **Progress** means a new commit, a new state, or new
    evidence. A role file with no cap for a loop uses the default: the same action failing 3 times, or
    3 rounds without progress, means sending a `status` that says `blocked`.
@@ -68,10 +68,21 @@ Record each local decision in one line in your file of record (a worker uses `re
 
 While it's open, keep working on what doesn't depend on it.
 
-**Recording a decision.** The decider runs
-`node $A/scripts/decide.mjs <RUN> "<decision>" "<rationale>" "<decided by>" "<affected steps>"`,
-which appends the next `D-<n>` and prints the id. The decision then goes to the asker once, carrying
-that id.
+**Recording a decision.**
+1. Read the `RUN/rules.md` sections the decision touches (`state.md` § Current rules). A decision
+   that narrows or removes something a user-confirmed rule grants goes to the user as its own ask,
+   quoting the old rule and the new one, never inside a batch.
+2. Run
+   `node $A/scripts/decide.mjs <RUN> "<decision>" "<rationale>" "<decided by>" "<affected steps>" "<rules>" "<replaces>"`.
+   `<rules>`: the rule ids it adds or changes (`none`: no behaviour changes). `<replaces>`: the `D-` or
+   rule ids it narrows, widens or retires, or `none`. It prints the new `D-<n>`.
+3. Edit `rules.md` in the same turn. Only the design lead writes it: a branch sends the rule edit to
+   the design lead with its `decision`.
+4. The decision goes to the asker once, carrying that id.
+
+**Answering what was decided.** Answer every question about decided behaviour from `rules.md`, citing
+rule ids, never from a brief, a checkpoint or memory. When `rules.md` and a brief disagree, say so, and
+the disagreement goes to the design lead as a fix.
 
 ## Start check
 
@@ -107,8 +118,8 @@ The fields follow on the next lines.
 | Type | From → to | Fields |
 | --- | --- | --- |
 | `decision-request` | Any role → design lead, or the branch whose mandate covers the topic | Question, options, recommendation, evidence paths, reversibility, blocked work |
-| `decision` | The decider → the asker, once | `D-` id (from `decide.mjs`), the call, what it binds |
-| `change-notice` | The decider → only the roles whose work in progress or criteria change | New revision if any, `D-` ids, what changes for you. Ack required. |
+| `decision` | The decider → the asker, once | `D-` id (from `decide.mjs`), the call, the rule ids it adds or changes, what it binds |
+| `change-notice` | The decider → only the roles whose work in progress or criteria change | New plan revision if any, the changed rule ids and the new `rules.md` revision, what changes for you. Ack required. |
 | `assignment` | Implementation lead → worker or tester | Brief path |
 | `status` | To the recipient your role step names; otherwise to the implementation lead. Only on a state change: started, held, blocked, PR opened, split, done. | State (`blocked` adds the cause, what was tried, and the help needed), evidence path, and `discoveries:` only when another role's work depends on it |
 | `test-request` | The branch's owner (the worker), for each new head SHA (kinds `step`, `goal-check`); the implementation lead, only for kinds `combined` and `merged` → tester | SHA(s), base SHA, criteria path and revision, kind, suspected risks, the step's approved envelope for dev or staging writes |
@@ -124,7 +135,7 @@ The fields follow on the next lines.
 
 **On a `change-notice`:**
 1. Ack it.
-2. Read the new `D-` entries by id, and your brief.
+2. Re-read the `rules.md` sections it names, and your brief.
 3. Adapt your work to them.
 
 Role by role:

@@ -1,7 +1,7 @@
 # Role: implementation lead
 
 Read [`../protocol.md`](../protocol.md), [`../state.md`](../state.md), [`../runtime.md`](../runtime.md)
-and [`../context.md`](../context.md), then `RUN/kickoff.md`. You run on the `impl-lead` model (`$I/references/models.md`), under the root,
+and [`../context.md`](../context.md), then `RUN/kickoff.md`, and the `RUN/rules.md` sections a fix you route cites. You run on the `impl-lead` model (`$I/references/models.md`), under the root,
 from kickoff on.
 
 ## Scope
@@ -35,7 +35,8 @@ You change order freely within `plan.md`'s dependencies. Crossing a dependency i
 **The dispatch gate.** A step is dispatchable only when its brief records all three:
 - a confirmed current priority, in the user's words;
 - `criteria.md` with no provisional criterion;
-- for a one-way door, the user's review of its schema.
+- for a one-way door, the user's review of its schema;
+- no `under review` mark on the brief ([`../consolidation.md`](../consolidation.md)).
 
 On a turn the user typed `go N` or `next N`, start up to N workers:
 
@@ -94,6 +95,7 @@ is answered from it.
    | A stacked step starts | Record its base as the lower layer's head SHA in `dispatch.md` |
    | A message unanswered past its `ack-by` | Remind the recipient once. If it is still silent at the next round, treat it as stale (`../context.md` § A session that died). |
    | You need a step's test results | Read `evidence.md`. Nobody reports them to you. |
+   | A conformance fix from the design lead (`RUN/conformance/<date>.md`) | Send it to the step's live worker as a `finding` that names the rule id; for a merged step, ask the design lead for a follow-up step |
 2. When a step changed state this round, have a `bookkeeping` subagent return `state.md` § Current, move the
    tracker statuses when the run uses a tracker (`state.md` § Tracker mapping), and republish the Status page (and the Overview on a
    merge or VERIFIED, `state.md` § Pages). Write `state.md` from its text.

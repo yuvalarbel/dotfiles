@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Usage: node decide.mjs <RUN> "<decision>" "<rationale>" "<decided by>" "<affected steps>"
+// Usage: node decide.mjs <RUN> "<decision>" "<rationale>" "<decided by>" "<affected steps>" "<rules>" "<replaces>"
+// <rules>: the rule ids it adds or changes; <replaces>: the D- or rule ids it narrows, widens or retires. Each is a list or `none`.
 // Appends the next D-<n> (max D-id anywhere in <RUN>/decisions.md, plus 1) under a lock, and prints the id.
 // A file with a D-id table gets a table row; any other file gets a heading block.
 import { appendFileSync, closeSync, existsSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 
-const [run, decision, rationale, decidedBy, affected] = process.argv.slice(2);
-if (!run || !existsSync(run) || [decision, rationale, decidedBy, affected].some((a) => !a)) {
-  console.error('usage: node decide.mjs <RUN> "<decision>" "<rationale>" "<decided by>" "<affected steps>"');
+const [run, decision, rationale, decidedBy, affected, rules, replaces] = process.argv.slice(2);
+if (!run || !existsSync(run) || [decision, rationale, decidedBy, affected, rules, replaces].some((a) => !a?.trim())) {
+  console.error('usage: node decide.mjs <RUN> "<decision>" "<rationale>" "<decided by>" "<affected steps>" "<rules>" "<replaces>"');
+  console.error("<rules> and <replaces> are required: list the ids, or write none.");
   process.exit(2);
 }
 
@@ -79,9 +81,15 @@ try {
   const lines = text.split("\n");
   const table = decisionTable(lines);
   if (table) {
+    const headers = cells(lines[table.header]).map((h) => h.toLowerCase());
+    const hasRules = headers.some((h) => /^rules?\b/.test(h));
+    const hasReplaces = headers.some((h) => /replac/.test(h));
+    const folded = [!hasRules && `Rules: ${oneLine(rules)}.`, !hasReplaces && `Replaces: ${oneLine(replaces)}.`].filter(Boolean);
     const row = tableRow(lines[table.header], {
       "^(d|id|d-id|#)$": id,
-      "decision|call": oneLine(decision),
+      "^rules?\\b": oneLine(rules),
+      "replac": oneLine(replaces),
+      "decision|call": [oneLine(decision), ...folded].join(" "),
       "rationale|why|reason": oneLine(rationale),
       "by": oneLine(decidedBy),
       "affect|step": oneLine(affected),
@@ -101,6 +109,8 @@ try {
         `- Rationale: ${oneLine(rationale)}\n`,
         `- Decided by: ${oneLine(decidedBy)}\n`,
         `- Affected steps: ${oneLine(affected)}\n`,
+        `- Rules: ${oneLine(rules)}\n`,
+        `- Replaces: ${oneLine(replaces)}\n`,
       ].join(""),
     );
   }

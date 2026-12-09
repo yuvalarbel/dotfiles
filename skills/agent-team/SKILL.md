@@ -146,6 +146,7 @@ lead is stuck in a way only you can fix.
 | --- | --- |
 | `focus`, or what to do next | Read the asks files of **every** live run (`<repo>/.agent-team/runs/*/asks/*.md` whose run has no `closed` line in its root checkpoint), plus this run's `progress.md` and open PRs. Drop lines whose owner session is closed, or that a later `D-` decision settles, and say how many you dropped. Answer with at most five lines, each with the run, a link to the one session to answer in, and the exact thing to type or click: blocking asks first (gates that stall workers), then the merges that unlock the most, then decisions, then reviews. Below them, one line: live sessions per run, and how many `✓` sessions await closing. `compact me` lines go there too. |
 | Where things stand | Answer from the Status page and `RUN` files, with links |
+| What was decided | Answer from `RUN/rules.md`, citing rule ids (`references/protocol.md` § Answering what was decided) |
 | To pause or resume | Forward it to the implementation lead, which owns `RUN/STOP` |
 | Something in a lead's scope | Point them to that session, or forward their words verbatim (`protocol.md` § The user can talk to any session) |
 | `restart <role>`, or a session that never started | Check it with **list** on this turn. Dead (`context.md` § A session that died): start it again now, with the same title and its checkpoint as the brief (or `RUN/kickoff.md` when it has none). Alive: message it, and tell the user it is working. |
