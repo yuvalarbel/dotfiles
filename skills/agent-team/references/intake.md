@@ -11,7 +11,7 @@ pointer:
 
 | Type | Pointer | Read with |
 | --- | --- | --- |
-| `session` | `local_…` id or exact title | `SendMessage` (a handoff request), or `list_events` as the fallback |
+| `session` | the runtime's session id or name, or exact title | **message** (a handoff request), or **read** as the fallback |
 | `artifact` | claude.ai artifact URL | Artifact tool, `action: "read"` |
 | `issue` | GitHub issue URL, or a tracker id | `gh issue view`, or the tracker's tool |
 | `doc` | a document URL in a connected tool | that tool's connector |
@@ -43,7 +43,7 @@ elsewhere) into `RUN/intake/raw/` first, and read the copy.
    ```
 
    A session that doesn't answer by `ack-by` (held, busy or gone): have a `bookkeeping` subagent read its
-   transcript with `list_events`, and write the same file from it, marked `(from transcript)`.
+   transcript with **read**, and write the same file from it, marked `(from transcript)`.
 2. **Read every other source** through subagents, one per source or per small group (`research` for plans and
    design documents, `bookkeeping` for issue lists). Each returns the same sections as text, and you write
    `RUN/intake/<type>-<slug>.md`.
@@ -89,7 +89,7 @@ or nobody.
 
 ## Adopting in-flight work (implementation lead)
 
-- **A step nobody drives:** on the user's `go N`, start a worker with `source_branch` = its branch and
+- **A step nobody drives:** on the user's `go N`, start a worker whose worktree is cut from its branch, and
   a brief that marks it adopted. The worker reads the intake files, finishes what is missing, and
   keeps the PR as usual. If nothing is missing, it goes straight to the tester.
 - **A step a source session still drives:** one writer per branch. Ask the user which way it goes:

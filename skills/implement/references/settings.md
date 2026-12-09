@@ -35,6 +35,7 @@ copy for the two Codex keys. A session reads them the same way, once, at its sta
 | `Ticket URL` | The issue link for a ticket id, with `{id}` | none |
 | `PR template` | Path to the repo's PR body format | `.github/pull_request_template.md` when present, else Summary / Why / Testing |
 | `Conventions` | A file path (absolute, `~/…`, or relative to the repo root) or inline text: rules every writer, reviewer and session must follow (commit attribution, comment rules) | none |
+| `Runtime` | `agent-team` only: `claude-desktop` or `herdr`, the session runtime | the desktop app's session tools → `claude-desktop`; else `HERDR_ENV=1` → `herdr`; else agent-team stops |
 | `Prod verify` | `agent-team` only: how to check a merged change in prod (a command, a runbook path, or read-only tools to use). Set, it adds the prod monitor role | none: no monitor |
 
 **A missing value the task needs** (most often `Verify`): ask the user once, and suggest the exact line

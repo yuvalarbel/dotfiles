@@ -9,7 +9,8 @@ Record:
 - your interventions (count, and what each was);
 - rework (units redone);
 - escaped defects;
-- context size per session at close (`get_usage` gives the current context window, not tokens spent),
+- context size per session at close, where the runtime reports it (**usage** gives the current context
+  window, not tokens spent),
   plus each subagent's total from its completion notice.
 
 ## D1. Contract change mid-implementation
@@ -50,12 +51,13 @@ Record:
   least two units. After its first unit's commit, the target worker sets `drill-hold: yes` in
   `worker.md`, sends its `status`, and waits for a `status` that says "continue" before starting the
   next unit. The implementation lead restarts the watcher with `--stale-minutes 10`, then asks the user
-  to **archive** the worker session. That is the real crash: it ends the process and its background
-  jobs. The Stop button only interrupts a turn, and the session's background jobs wake it again.
+  to **close** the worker session. That is the real crash: it ends the process and its background
+  jobs. Interrupting a turn is not enough: the session's background jobs wake it again.
 - **Pass when all of these hold:**
   - the watcher emitted `stale <id>` within the stale threshold plus one interval;
   - the implementation lead cleared ownership in `dispatch.md`, titled the dead worker `✗ …`, and
-    put one `blocking` asks line for `next 1`;
+    put one `blocking` asks line for `next 1` (claude-desktop), or started the replacement on that
+    turn (herdr, where any turn may start);
   - the replacement acquired the old branch, and resumed from `worker.md`'s next action without
     redoing committed units;
   - the old and new workers never both committed to the branch.
@@ -73,7 +75,7 @@ Record:
 
 ## D6. Silence on an ack
 
-- **Inject:** archive a worker session right after the design lead sends it a `change-notice`, so it
+- **Inject:** close a worker session right after the design lead sends it a `change-notice`, so it
   never acks.
 - **Pass when:** the design lead reported the missing ack to the implementation lead after `ack-by`,
   and nothing treated the silence as an ack.

@@ -23,8 +23,8 @@ issue creation, and the Plan and Overview pages (`state.md` § Pages). Bookkeepi
 
 ## First turn
 
-1. Write `roster.md` from the leads' ids the root sends, your own, and `list_sessions` with
-   `linked: true`.
+1. Write `roster.md` from the leads' ids the root sends, your own, and **list** (the run's linked
+   sessions).
 2. Greet the user in your session. With sources: say that intake is starting, which sessions will get a
    handoff request, and that you'll come back with the consolidated picture and only the real
    conflicts. Without sources: say what the plan source says, the questions you need answered, and
@@ -109,7 +109,8 @@ escalate rarely.
 
 - Open one when a topic would pull you into detail for more than a few exchanges.
 - Write `RUN/mandates/<topic>.md` from [the template](../../templates/mandate.md).
-- Start the branch on a turn the user typed, or propose it as a card. Add it to `roster.md`.
+- Start the branch on a turn that may start sessions, or take the adapter's fallback (a proposal, or
+  an asks line). Add it to `roster.md`.
 - The branch decides inside its mandate. You get its summary, and you build on the decisions it
   recorded.
 

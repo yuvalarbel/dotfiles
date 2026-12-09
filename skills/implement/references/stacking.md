@@ -48,7 +48,7 @@ Update every layer above, bottom to top, re-run each one's check, then return to
 ## Babysit
 
 - One watcher per PR. A push that moves a PR's head after its watcher stopped at `ready` restarts
-  that watcher. Bind the bottom open PR for Auto-fix.
+  that watcher. Bind the bottom open PR for status (`loop.md` § Babysit).
 - A merge from main lands once on the bottom layer, then carries up; every watcher then resumes.
 - A `ready` on a lower PR skips the goal check; the top PR's `ready` runs it on
   `git diff origin/<default branch>...<top branch>`.

@@ -1,13 +1,13 @@
 # Context: compact in place
 
 Loaded by every role. Each role is **one session for the life of the run**: same id, same title,
-same place in the sidebar. A session whose context grows is compacted; it is never replaced by a
+same place in the run's group. A session whose context grows is compacted; it is never replaced by a
 spare or a successor. The user finds every role where it was yesterday.
 
 ## Thresholds
 
-Check your context with `mcp__ccd_session_mgmt__get_usage` and `"self"`, at most once per round, and
-only on a round of real work.
+Check your context with **usage**, at most once per round, and only on a round of real work. Where the
+runtime reports no usage, write the packet (step 1 below) at every phase boundary, and skip the ask.
 
 | Session | Target | Compact mark |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ and raw output in subagents and files.
    background commands and scheduled jobs, live children's ids, and the absolute paths of the files you
    work from. Replace any older packet.
 2. **Ask once.** Add one line to your asks file, urgency `soon`: "compact me: type `/compact` in
-   [<your title>](#<your id>)". It never blocks anyone, so `focus` lists it after real work.
+   <your **link**>". It never blocks anyone, so `focus` lists it after real work.
 3. **Keep working.** Claude Code compacts the session on its own when the context fills, and the
    packet makes that safe. When the user types `/compact` first, it happens at a calmer point.
    A worker prefers to reach a commit before the context fills: commit, push (in `dry-run`, commit only), then carry on.
@@ -57,7 +57,7 @@ dead. Who restarts it depends on the role:
 
 - **Design lead, implementation lead, tester, monitor:** whoever notices (the root on the user's word,
   the implementation lead on a missed `ack-by`) adds an asks line, urgency `blocking` if work waits on
-  it: "type `restart <role>` in [Root](#<root id>)". On that user turn, the root starts a fresh session
+  it: "type `restart <role>` in Root (its **link**)". On that user turn, the root starts a fresh session
   with the **same title**, the role file, and the dead session's checkpoint as the brief; records the
   new id in `roster.md`; and titles the dead one `✗ <title>`.
 - **Worker:** the implementation lead, per `roles/impl-lead.md` § Recovering a worker.

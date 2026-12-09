@@ -167,8 +167,8 @@ PR yourself, every wait a background command:
    After two hours with nothing new, wait for the next push or review with `until` on
    `gh pr view --json updatedAt`.
 
-Every fix goes through the unit loop, so never turn on the desktop app's Auto-fix for a PR this run
-owns; binding the PR for status (`ccd_pr` `bind_pr`) is fine. Ask the user only for a decision that is genuinely theirs: product or scope,
+Every fix goes through the unit loop: in the Claude desktop app, bind the PR for status (`ccd_pr`
+`bind_pr`; an `agent-team` run: its adapter's **bind PR**), never with Auto-fix on. Ask the user only for a decision that is genuinely theirs: product or scope,
 options with no clear favorite, or the same finding returning after two fixes. A finding waiting on
 that decision gets a reply saying so, its thread left open.
 

@@ -14,7 +14,7 @@ each other by real path.
 | Skill | What it does | Needs |
 | --- | --- | --- |
 | `implement` | `/implement <task>`: one task to review-ready PRs in one session (plan, critics, unit loop, reviews, CI, babysit) | `git`, `gh`, `node`; `codex-exec` next to it; optional `codex`, `agy`, `merge-plan` |
-| `agent-team` | `/agent-team <goal>`: a team of sessions takes a multi-step plan to merged, checked PRs | the Claude desktop app, plus everything `implement` needs, linked next to it |
+| `agent-team` | `/agent-team <goal>`: a team of sessions takes a multi-step plan to merged, checked PRs | the Claude desktop app or herdr, plus everything `implement` needs, linked next to it |
 | `codex-exec` | One headless GPT run (`codex exec`), with a usage-limit fallback | `codex` |
 | `agy-exec` | One headless Gemini run (`agy`) | `agy` |
 | `merge-plan` | Merge order and review asks for a set of PRs | `gh` |

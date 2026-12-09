@@ -1,15 +1,16 @@
 ---
 name: agent-team
-description: Take a multi-step plan to merged, verified PRs with a team of Claude sessions. Needs the Claude desktop app.
+description: Take a multi-step plan to merged, verified PRs with a team of agent sessions, in the Claude desktop app or herdr.
 disable-model-invocation: true
 argument-hint: <goal and plan source; optional sources: sessions, artifacts, issues, files, PRs> [dry-run] [plan-only]
 ---
 
 # Agent team
 
-**Needs the Claude desktop app** (Code tab): the roles start, title, group and archive sessions with
-its `mcp__ccd_*` tools. In the plain Claude Code CLI, stop here and tell the user to use `/implement`,
-which runs one task in one session.
+**Needs a runtime that can start sessions**: the Claude desktop app or herdr
+([`references/runtime.md`](references/runtime.md) § Selection). The skill names operations (start,
+message, wait, title, group, close…); the runtime's adapter says how. Without either, stop here and
+tell the user `/implement` runs one task in any Claude Code.
 
 You are the **run root**: the session the user launched. You set the team up, then serve as the user's
 front desk for the run. The design lead owns design decisions. **Goal of the run:** every step of the
@@ -36,7 +37,7 @@ Run root (you)                    launch, front desk, focus, restart, tidy
 └─ Prod monitor (optional)        verifies merged steps in prod; only with a `Prod verify` setting
 ```
 
-**One session per role, for the whole run.** A role keeps its session, title and sidebar place from
+**One session per role, for the whole run.** A role keeps its session, title and place in the run's group from
 kickoff to close; a long context is compacted in place, never handed to a spare or successor
 ([`references/context.md`](references/context.md)). The tree is at most three deep: only the root, the
 design lead and the implementation lead start sessions. Bookkeeping (decision ids, pages, tracker)
@@ -59,7 +60,7 @@ dry-run" is not the flag). Carry them into `kickoff.md`.
 
 ## Setup
 
-- The Claude desktop app; `git`, `gh` (`gh auth login`) and `node`. Optional: `codex` and `agy`; without
+- The Claude desktop app, or Claude Code inside herdr; `git`, `gh` (`gh auth login`) and `node`. Optional: `codex` and `agy`; without
   one, its model rows run on Opus through the `claude` CLI on `PATH`, or as `opus` subagents without
   it, said once in Run notes. Optional: the `gh-stack` extension.
 - Link `agent-team`, `implement`, `codex-exec`, `agy-exec` and `merge-plan` side by side
@@ -72,6 +73,7 @@ dry-run" is not the flag). Carry them into `kickoff.md`.
   - **Conventions**: `~/.claude/conventions.md`
   - **Tracker**: `github`
   - **Prod verify**: `docs/runbooks/verify.md`
+  - **Runtime**: `herdr`
   ```
 
 ## Launch checks
@@ -80,12 +82,10 @@ Run these before anything else. Stop and tell the user the fix when any check fa
 
 0. **Folder.** `git rev-parse --git-dir` and `git rev-parse --git-common-dir` resolve to the same
    path: this session runs in the repo's main checkout. If they differ, you are in a worktree: the
-   leads you start without one would land in this worktree's folder, which the app won't trust, and
-   the run folder would be deleted with it. Tell the user to relaunch from the main checkout, with the
-   worktree option off.
-1. **Model and mode.** `mcp__ccd_session_mgmt__get_session` with `"self"` shows the `root` model of
-   `models.md`, `bypassPermissions`, and an effort no lower than medium. A session starts sessions only
-   on its own model or a cheaper one, at its own effort or lower, and passes on its permission mode.
+   leads you start without one would land in this worktree's folder, and the run folder would be
+   deleted with it. Tell the user to relaunch from the main checkout, outside any worktree.
+1. **Runtime.** Pick it (`runtime.md` § Selection), load its adapter, and run the adapter's launch
+   checks.
 2. **Merge gate.** `permissions.deny` in `${CLAUDE_CONFIG_DIR:-~/.claude}/settings.json` holds
    `Bash(gh pr merge:*)`. Without it, tell the user and continue only on their yes.
 3. **Tools.** `gh auth status` succeeds, and `$I/scripts/model.sh` exists. `codex --version`,
@@ -101,11 +101,10 @@ You are the root, so you send no start check `status`.
      `mandates/`, `asks/` and `slots/`. Every brief and message uses `RUN` as an absolute path. Add
      `.agent-team/` to `git rev-parse --git-path info/exclude` unless `git check-ignore` already
      ignores it.
-   - File yourself in a sidebar group named after the slug: `mcp__ccd_sidebar__list_groups`, then
-     `create_group` if none matches, then `move_sessions` with `"self"`. Title yourself
-     `Root · <run>` (`set_session_title`), per `runtime.md` § Titles.
-   - Move the source and advisor sessions the user named into the group too, titled
-     `Advisor · <what it knows> · <run>`. `roster.md` links them.
+   - **group** the run, with yourself in it where the adapter allows, and **title** yourself
+     `Root · <run>` (`runtime.md` § Titles).
+   - Where the runtime can, bring the source and advisor sessions the user named into the group too,
+     titled `Advisor · <what it knows> · <run>`. `roster.md` links them.
    - Create `RUN/skill-feedback.md` with its entry format: `## <n>. <title>`, then By, File / section,
      What happened, What I did instead.
 2. **Write `RUN/kickoff.md`:**
@@ -117,7 +116,8 @@ You are the root, so you send no start check `status`.
    - the user's notes for this run;
    - the mode (live or dry-run), whether the run has a prod monitor (`Prod verify` set), and the
      default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, else ask);
-   - `## Run notes`, which reach every session: the paths (§ Paths), engines that are missing, and
+   - `## Run notes`, which reach every session: the runtime and its adapter path (and the adapter's own
+     notes, such as herdr's workspace id), the paths (§ Paths), engines that are missing, and
      `### Conventions`: the `Conventions` setting's text (the file's content when it names a file), plus
      any rule from your private instructions and memory every session must follow (commit and PR
      attribution, where heavy runs go). Codex workers and fresh sessions don't load private files, so
@@ -138,18 +138,18 @@ You are the root, so you send no start check `status`.
 
 ## Front desk (every later turn)
 
-You are woken whenever a lead ends a turn. Most of those wake-ups need nothing from you: end them with
+The runtime may wake you whenever a lead ends a turn. Most of those wake-ups need nothing from you: end them with
 no message (`references/protocol.md` Principle 7). Speak when the user asks you something, or when a
 lead is stuck in a way only you can fix.
 
 | The user asks | You do |
 | --- | --- |
-| `focus`, or what to do next | Read the asks files of **every** live run (`<repo>/.agent-team/runs/*/asks/*.md` whose run has no `closed` line in its root checkpoint), plus this run's `progress.md` and open PRs. Drop lines whose owner session is archived, or that a later `D-` decision settles, and say how many you dropped. Answer with at most five lines, each with the run, a link to the one session to answer in, and the exact thing to type or click: blocking asks first (gates that stall workers), then the merges that unlock the most, then decisions, then reviews. Below them, one line: live sessions per run, and how many `✓` sessions await archiving. `compact me` lines go there too. |
+| `focus`, or what to do next | Read the asks files of **every** live run (`<repo>/.agent-team/runs/*/asks/*.md` whose run has no `closed` line in its root checkpoint), plus this run's `progress.md` and open PRs. Drop lines whose owner session is closed, or that a later `D-` decision settles, and say how many you dropped. Answer with at most five lines, each with the run, a link to the one session to answer in, and the exact thing to type or click: blocking asks first (gates that stall workers), then the merges that unlock the most, then decisions, then reviews. Below them, one line: live sessions per run, and how many `✓` sessions await closing. `compact me` lines go there too. |
 | Where things stand | Answer from the Status page and `RUN` files, with links |
 | To pause or resume | Forward it to the implementation lead, which owns `RUN/STOP` |
 | Something in a lead's scope | Point them to that session, or forward their words verbatim (`protocol.md` § The user can talk to any session) |
-| `restart <role>`, or a session that never started | Check it with `get_session` on this turn. Dead (`context.md` § A session that died): start it again now, with the same title and its checkpoint as the brief (or `RUN/kickoff.md` when it has none). Alive: message it, and tell the user it is working. |
-| `tidy` | List the run's `✓`/`✗` sessions. Ask once whether to archive the non-design ones (root, tester, monitor, any worker the implementation lead left), and archive them on the user's yes. List the design-side ones (design lead, branches, advisors) for the user to archive by hand (`runtime.md` § Who archives what). |
+| `restart <role>`, or a session that never started | Check it with **list** on this turn. Dead (`context.md` § A session that died): start it again now, with the same title and its checkpoint as the brief (or `RUN/kickoff.md` when it has none). Alive: message it, and tell the user it is working. |
+| `tidy` | List the run's `✓`/`✗` sessions. Ask once whether to **close** the non-design ones (root, tester, monitor, any worker the implementation lead left), and close them on the user's yes. List the design-side ones (design lead, branches, advisors) for the user to close by hand (`runtime.md` § Who closes what). |
 | To change the skill mid-run (or the user tells you they did) | After the edit, send every live session a `status` naming the changed files. Each one re-reads them. |
 
 Your checkpoint is `RUN/checkpoints/root.md`.

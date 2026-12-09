@@ -29,12 +29,14 @@ and `gh pr diff <pr> --name-only`. Read diff hunks only when the title, body and
 AGENTS.md, a backend change a client depends on merges, and is confirmed live, before the client
 change. PRs in sibling repos take their place in the same order.
 
-**Sessions**: when the PRs were built in more than one Claude session (an implementation lead's
+**Sessions**: when the PRs were built in more than one agent session (an implementation lead's
 workers, parallel sessions), find the session in charge of each PR. Take it from the caller's
-dispatch file when it names one; otherwise, when the desktop app's session tools are available, list
-sessions with `mcp__ccd_session_mgmt__list_sessions` (`include_archived: true`) and match on
-`prNumber`, then on the PR's head branch. Without them (the plain CLI), leave the session column out. A
-PR with no matching session gets "no session found", never a guess.
+dispatch file when it names one; otherwise by runtime (the caller's run notes name it; called alone,
+the desktop app's session tools first, then `HERDR_ENV=1`): in the Claude desktop app, list sessions
+with `mcp__ccd_session_mgmt__list_sessions` (`include_archived: true`) and match on `prNumber`, then on
+the PR's head branch; in herdr, match `herdr agent list` panes on the PR's head branch (check each
+pane's cwd). Elsewhere, leave the session column out. A PR with no
+matching session gets "no session found", never a guess.
 
 **Reviewer**: who understands the part of the code this PR changes, not just who touched its files.
 
@@ -65,8 +67,8 @@ Three stages, all PRs at once. A runtime without Claude subagents runs them inli
 A numbered list in merge order. Per PR, at most eight lines:
 
 1. **Link** and title, its state in a few words (draft or ready, CI, approvals), and the PR it must
-   merge after. When the PRs span sessions, add the session in charge: `[its title](#<sessionId>)`
-   in chat, or its `link` in a file.
+   merge after. When the PRs span sessions, add the session in charge: in the desktop app `[its title](#<sessionId>)`
+   in chat, or its `link` in a file; in herdr its agent name and pane id.
 2. **What it does**: the concrete change, checkable against the diff.
 3. **Why**: written for a reader who knows only the end goal. In one or two plain sentences: which
    part of that goal this PR delivers or unblocks (what works, or becomes possible, once it merges),

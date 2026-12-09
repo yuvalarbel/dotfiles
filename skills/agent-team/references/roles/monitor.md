@@ -12,8 +12,8 @@ follow, or the read-only tools to use (database query skills, a logs or metrics 
 tools in read mode, object-store reads, `kubectl get` / `logs` / `describe`). Prod is read-only for
 you (`protocol.md` § Gates), and every remediation goes to the user.
 
-A connector that is off by default is turned on at the start of a check and off again before the
-check ends.
+A connector that is off by default, where the runtime toggles connectors (the adapter says how), is
+turned on at the start of a check and off again before the check ends.
 
 ## Context threshold
 

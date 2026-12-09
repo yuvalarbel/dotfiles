@@ -14,7 +14,7 @@ their own role file's pointer, and the bookkeeping subagents through their brief
 | `roster.md` | Design lead; the root on a restart | Each standing role: its active session id, model, checkpoint path; each advisor and what it knows |
 | `steps/<id>/brief.md` | Design lead | The step's brief ([template](../templates/brief.md)) |
 | `state.md` | Implementation lead | `## Current`: each step's state, since when, and the evidence |
-| `dispatch.md` | Implementation lead | Per step: worker id, slot, branch, worktree, base SHA, write owner, card `task_id`, PR URL |
+| `dispatch.md` | Implementation lead | Per step: worker id, slot, branch, worktree, base SHA, write owner, proposal id (where the runtime has proposals), PR URL |
 | `progress.md` | Implementation lead | Per round: each step's state and stall count; is the plan satisfied, looping or progressing; the next action |
 | `slots/<slot>.md`, `slots/<slot>.go` | Implementation lead; the held worker deletes its own `.go` | A held worker's assignment, and its start signal |
 | `steps/<id>/criteria.md` | Tester | Acceptance criteria, written before coding, with a revision line |
@@ -87,8 +87,8 @@ publishes them; its brief points here.
   after loading its own guide before the first publish; publishing them is this skill's explicit ask.
   Without one, the pages are the `RUN` files themselves (`plan.md`, `board.md`, `overview.html`):
   link those.
-- **Links:** for the user, link sessions with the `link` field `list_sessions` returns
-  (`claude://claude.ai/epitaxy/<id>`); for teammates, link PRs and issues (the `Ticket URL` setting).
+- **Links:** for the user, name sessions with **link**; for teammates, link PRs and issues (the
+  `Ticket URL` setting).
 - **Pages carry no asks** (`protocol.md` § Routing).
 - A **sub-plan owned outside the team** (`intake.md` step 6) is linked from the Plan page, and its
   decisions are recorded with `decide.mjs`, citing it.

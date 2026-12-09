@@ -37,15 +37,14 @@ You change order freely within `plan.md`'s dependencies. Crossing a dependency i
 - `criteria.md` with no provisional criterion;
 - for a one-way door, the user's review of its schema.
 
-On a turn the user typed `go N` or `next N` (a card only when the user asks for one), start up to N
-workers:
+On a turn the user typed `go N` or `next N`, start up to N workers:
 
 1. On `go`, take the plan's **in-flight** steps first, adopting them per
    [`../intake.md`](../intake.md) § Adopting in-flight work. A step a source session still drives
    waits for the user's answer. With a monitor, send it every `merged` step that is not yet VERIFIED.
 2. Each step that passes the gate, has every implementation dependency merged, and shares no file
-   with a live step gets a **live** worker (`runtime.md`): `source_branch` is the run base branch, or
-   the step's existing branch when it is adopted.
+   with a live step gets a **live** worker (`runtime.md`): its worktree is cut from the run base branch, or
+   from the step's existing branch when it is adopted.
 3. The rest of the N start **held**, each for a named step, with `Slot: <step id>` in their prompt and
    that step's title (`runtime.md` § Titles). Write `RUN/slots/<step id>.md` (the brief path). Start
    them live first, within the cap in `runtime.md` § When you can start a session. Never start a worker
@@ -59,9 +58,9 @@ workers:
 
 **Releasing a held worker.** When a held step passes the gate and its dependencies and file overlaps
 clear, touch `RUN/slots/<slot>.go`; the worker starts. Without a held worker left (or for a step a
-decision added), write one `blocking` line "type `next N` in [Impl lead](#<your id>)". A woken turn
-can't start sessions, and a card can't carry the run base branch (`runtime.md` § Proposing), so the
-asks line alone carries it. Don't restate it on later turns
+decision added): when this turn may start sessions (the adapter's § Which turns may start), start the
+worker now; otherwise write one `blocking` line "type `next N` in <your **link**>", which alone
+carries it (a proposal cannot carry the step's base branch). Don't restate it on later turns
 (`protocol.md` § Routing, Ask once). On `go N`, hold a slot for each step the plan expects within a day,
 so later starts rarely need the user.
 
@@ -81,7 +80,7 @@ is answered from it.
    | The monitor (when the run has one) dead | Ask for `restart monitor` (`../context.md` § A session that died) |
    | A worker's `status` `split` (its step outgrew one session) | Ask the design lead to cut the rest into a new step; it gets its own worker on the next `next` |
    | A step's PR merged and its worker sent `status` `done` | Check the worker titled itself `✓ …`; update `dispatch.md`. Keep the session until the step is done. |
-   | A step is done (`../state.md` § Step lifecycle) | Archive its `✓` worker (`../runtime.md` § Who archives what) and note it in `dispatch.md` |
+   | A step is done (`../state.md` § Step lifecycle) | Close its `✓` worker (`../runtime.md` § Who closes what) and note it in `dispatch.md` |
    | The monitor's final verdict FAILED or INCONCLUSIVE | Mark the step `blocked` on the user. One `blocking` asks line with the `verdict.md` path and the choices: re-verify with a longer window or new signals (a `change-notice` to the monitor), accept the step as is, or remediate (FAILED: the design lead owns any fix's design). The run's Done counts it as blocked on the user until they answer. |
    | A worker opened its PR | Record the PR in `dispatch.md`. Ask the tester for a combined test when the step has merge dependencies. |
    | Watcher `EVENT stale <id> <minutes>` | Recover the worker (below) |
@@ -105,11 +104,11 @@ Decisions travel from the decider to the asker directly; you never relay them.
 
 ## Budget guard
 
-On a round of real work, at most every 15 minutes, call `mcp__ccd_session_mgmt__get_usage` and read
-the 5-hour window. At 95% or more:
-1. Schedule a one-shot resume with `CronCreate` in your session, at the reset time plus 3 minutes: when
-   `RUN/STOP` still starts with `budget`, it deletes it and restarts the watcher. Without `CronCreate`,
-   start a background `sleep <seconds until the reset, plus 180>` whose wake does the same. Every paused session
+Only where the runtime reports the plan's usage window (**usage**). On a round of real work, at most
+every 15 minutes, read the window. At 95% or more:
+1. Schedule a one-shot resume at the reset time plus 3 minutes (the adapter's **heartbeat**, one-shot;
+   else a background `sleep <seconds until the reset, plus 180>`): when `RUN/STOP` still starts with
+   `budget`, its wake deletes it and restarts the watcher. Every paused session
    wakes on its own STOP wait (`protocol.md` § Checkpoint and STOP).
 2. Write `RUN/STOP` as `budget, resets <time>`.
 3. Tell the user once: the percentage, the reset time, and when the team resumes.
@@ -122,14 +121,14 @@ watcher, on their word.
 - **Trigger:** a watcher `stale` event, a failed start, or 3 repeats of the same error.
 - **Steps:**
   1. **Message it.** A worker that answers is alive: unblock it. Most stalls end here.
-  2. **Fence a dead one.** `get_session` shows it neither running a turn nor holding background work.
+  2. **Fence a dead one.** **list** shows it neither working nor holding background work.
      Clear its write ownership in `dispatch.md`, and title it `✗ <title>`.
-  3. **Replace it** on the user's next typed turn (asks line, urgency `blocking`: "type `next 1` to
-     replace <step>"), with the same step title, a brief that adds `replace: <old worker id>` and the
+  3. **Replace it** now when this turn may start sessions, else on the user's next typed turn (asks
+     line, urgency `blocking`: "type `next 1` to replace <step>"), with the same step title, a brief that adds `replace: <old worker id>` and the
      branch, the old worker's `worker.md` as its resume point, and any `finding` the old worker never
      answered. On that turn `next 1` means this replacement, ahead of any new step. The replacement acquires the branch
      (`../branch-handover.md` § Acquire). Record the new owner in `dispatch.md`.
-  4. **Archive the old one** once the replacement holds the branch (`../runtime.md` § Who archives what).
+  4. **Close the old one** once the replacement holds the branch (`../runtime.md` § Who closes what).
 
 ## Caps
 
@@ -143,4 +142,4 @@ Stalls before a replan: 2.
 ## Done when
 
 Every step is done (`../state.md` § Step lifecycle), dropped, or blocked on the user. Then post the final
-merge plan, archive any worker still left (`../runtime.md` § Who archives what), and tell the root.
+merge plan, close any worker still left (`../runtime.md` § Who closes what), and tell the root.

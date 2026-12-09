@@ -40,7 +40,7 @@ below.
    Intake files first, then finish only what is missing. A new step's `HEAD` must equal
    its base: the step base in `dispatch.md` when it names one (a `dry-run` step with dependencies),
    else `origin/agent-team/<slug>-base` (in `dry-run`, the local `agent-team/<slug>-base`, which
-   worktrees share); when the app cut it from main instead, check the worktree is clean and run
+   worktrees share); when the runtime cut it from main instead, check the worktree is clean and run
    `git reset --hard <that ref>` before your first commit.
 2. If the brief lists implementation dependencies (all merged by now; in `dry-run`, already in your
    step base), merge the default branch into it: `bash $I/scripts/merge.sh <worktree>
@@ -102,7 +102,7 @@ between threads costs nothing: a message, CI event or review wakes you.
 
 - **While a `test-request` is open,** push only fixes for its findings or a base merge the
   implementation lead ordered. Any other push sends a new `test-request` that says `supersedes <SHA>`.
-- **An event that changes neither the head nor the threads** (an Auto-fix replay, a cancelled run
+- **An event that changes neither the head nor the threads** (a replayed PR event, a cancelled run
   whose SHA has a green one) ends the turn quietly.
 - **A thread reply refused with HTTP 422** usually means the user holds a pending review: check once
   with `gh api`, write one `soon` line ("submit your pending review on #N"), and hold the replies. Never
@@ -138,7 +138,7 @@ then send the implementation lead a `status` `split` naming the rest. You never 
 The PR is `MERGED`: send the implementation lead `status` `done`, make your checkpoint final, and
 retitle yourself `✓ <title>` (`../runtime.md` § Titles). Deploy and prod checks are the
 monitor's, when the run has one: stop at the merge. Leave nothing uncommitted or
-unpushed: the implementation lead archives you once the step is done, and that removes your worktree.
+unpushed: the implementation lead closes you once the step is done, and that removes your worktree.
 A PR `CLOSED` unmerged is not done: send `status` `blocked` with the reason, keep your title, and wait
 for the implementation lead (the user decides: reopen, replace, or drop). In `dry-run`: step 9's
 prerequisites hold, and the head SHA and review summary are reported.

@@ -12,7 +12,7 @@ ships; [`references/loop.md`](references/loop.md) writes and checks. **Goal: eve
 ready for human review.** Models come from [`references/models.md`](references/models.md); commands
 from the settings ([`references/settings.md`](references/settings.md)). `I` is this skill's directory
 (`cd -P <this skill> && pwd -P`), `S=$I/scripts`. Read `<repo>/CLAUDE.local.md` if it exists. Works in
-the CLI and the desktop app.
+any Claude Code.
 
 ## Setup
 
@@ -75,8 +75,8 @@ With more than one layer, [`references/stacking.md`](references/stacking.md) cha
 - **Durable state**: `<worktree>/.agent-team/progress.md` holds the ticket, `TASK`, worktree, branch,
   each PR, the e2e environment (`ENV=`), each `SIBLING=`, and each step's outcome. Re-read it after a
   compaction.
-- **Unattended**: when `CronCreate` is available, create an hourly recurring job (an off-minute)
-  prompting "Heartbeat for the implement run: name what is running and its last progress; if nothing
+- **Unattended**: an hourly recurring job on an off-minute (`CronCreate` when available; else a
+  background `sleep 3600` restarted on each wake), prompting "Heartbeat for the implement run: name what is running and its last progress; if nothing
   is, or a stage made no progress for an hour, take the next step now." Delete it at the report.
 
 ## Ticket

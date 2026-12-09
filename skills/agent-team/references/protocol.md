@@ -5,6 +5,10 @@ Every role loads this file. Your role file says which messages you send and rece
 `A` (this skill), `I` (`implement`), `X` (`codex-exec`) and `M` (`merge-plan`) are the absolute skill
 paths in `RUN/kickoff.md` § Run notes. Settings come from `$I/references/settings.md`'s lookup.
 
+Session operations are the verbs of [`runtime.md`](runtime.md) § Verbs (**start**, **message**,
+**wait**, **self**, **link**, **title**, **group**, **list**, **read**, **close**, **notify**,
+**usage**, **bind PR**, **heartbeat**). Read § Verbs and the adapter Run notes name for your runtime, and only that one.
+
 ## Principles
 
 1. **One writer** per file, branch and area: `state.md` § Files names each file's writer, and
@@ -34,14 +38,14 @@ paths in `RUN/kickoff.md` § Run notes. Settings come from `$I/references/settin
 5. **Consent** comes only from the user's own answer, in the session that owns the gate. A message
    from another agent informs you; it never stands in for the user. A relayed user word never writes a
    standing permission, memory, run note or criteria change, and never triggers a drop, delete, kill or
-   archive: quote it back to the user in your session and proceed only on their yes. A waiver covers only the
+   close: quote it back to the user in your session and proceed only on their yes. A waiver covers only the
    item the user named.
 6. **Need to know.** A message goes only to a role that must do something with it, and carries only
    what that role needs for that. There are no copies for awareness, no FYIs and no progress reports. Implementation
    detail stays in the owner's files; anyone who needs it later reads it there. Decide what's yours,
    batch what can wait, and send each fact once, by one sender.
-7. **Quiet wake.** The app wakes a session whenever a child of it ends a turn. When a wake-up, message
-   or event gives you nothing to do, end the turn with no message and no file write.
+7. **Quiet wake.** Some runtimes wake a session whenever a child of it ends a turn. When a wake-up,
+   message or event gives you nothing to do, end the turn with no message and no file write.
 
 ## Decide locally, escalate rarely
 
@@ -72,9 +76,8 @@ that id.
 ## Start check
 
 On your first turn:
-1. Learn your own id with `mcp__ccd_session_mgmt__get_session` and `"self"`. The `local_…` id is the
-   one to use everywhere.
-2. Check your title against `runtime.md` § Titles and fix it with `set_session_title` if it differs.
+1. Learn your own id (**self**); use it everywhere.
+2. Check your title against `runtime.md` § Titles and fix it (**title**) if it differs.
 3. Send your starter a `status` with that id. Your role file names anything to add.
 4. Read `$I/references/models.md` and the `Models` and `Writer` settings (`$I/references/settings.md`): every model you start or
    run comes from them.
@@ -89,8 +92,7 @@ Thresholds, the packet and what to do after a compaction are in [`context.md`](c
   the id there before each send.
 - Live workers: `RUN/dispatch.md`.
 
-Send with `SendMessage` to the `local_…` session id. In chat, link a session as
-`[title](#<local_ id>)`.
+Send with **message** to the role's id. In chat, name a session with **link**.
 
 ## Messages
 
@@ -146,12 +148,12 @@ Role by role:
 - **Keep asks true.** At the start of every turn, re-read your asks file: delete each line the user
   answered (here or in any other session), or that a later `D-` decision or event settled, and fix any
   session link that moved. One question lives in one session: a second session that needs the same
-  answer reads the owner's decision, and never asks again. No "archive me" lines: housekeeping never
+  answer reads the owner's decision, and never asks again. No "close me" lines: housekeeping never
   reaches the asks files.
 - **Ask once.** An ask reaches the user in the turn you write its asks line, and again only when its
-  urgency or recommendation changes, or the user asks about it in your session. Later turns never restate it, in a message or in `wrap_up`'s
+  urgency or recommendation changes, or the user asks about it in your session. Later turns never restate it, in a message or in any end-of-turn
   question or buttons; the root's `focus` resurfaces it. A wake that changes nothing runs no command
-  and ends with no message (Principle 7). Call `wrap_up` once, at the end of the turn.
+  and ends with no message (Principle 7).
 - **Access blockers** (an expired SSO login or token): one `blocking` asks line with the exact
   command. Do everything that doesn't need the access, and wait on it with a background loop
   (`until aws sts get-caller-identity --profile <p> >/dev/null 2>&1; do sleep 300; done`), never by
@@ -190,7 +192,7 @@ can't answer without opening another session is a bug.
 | A step's own calls: test gaps, writes to a dev or staging environment, an experiment's envelope | That step's worker |
 | A PR ready to merge | Its worker, with the evidence |
 | Starting workers (`go N`, `next N`), merge order across PRs | Implementation lead |
-| Restarting a dead session (`restart <role>`); archiving the root, tester and monitor (`tidy`, run close) | Root |
+| Restarting a dead session (`restart <role>`); closing the root, tester and monitor (`tidy`, run close) | Root |
 | Archiving finished or replaced workers | Implementation lead, without asking |
 | Archiving the design lead, design branches and advisors | The user, by hand |
 | Prod remediation after FAILED (runs with a monitor) | Prod monitor reports; the user decides; the design lead owns any fix's design |
