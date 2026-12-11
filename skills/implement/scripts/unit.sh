@@ -36,7 +36,8 @@ log() { echo "- $(date -u +%FT%TZ) unit $UNIT: $*" >> "$W/.agent-team/progress.m
 
 fill() {  # <template> <round>
   sed -e "s|@WORKTREE@|$(esc "$W")|g" -e "s|@PRIMARY@|$(esc "$PRIMARY")|g" -e "s|@UNITDIR@|$(esc "$U")|g" \
-    -e "s|@BASE@|$BASE|g" -e "s|@ROUND@|$2|g" -e "s|@PREV@|$(($2 - 1))|g" -e "s|@ROUNDS@|$MAX|g" "$HERE/prompts/$1"
+    -e "s|@BASE@|$BASE|g" -e "s|@ROUND@|$2|g" -e "s|@PREV@|$(($2 - 1))|g" -e "s|@ROUNDS@|$MAX|g" \
+    -e "s|@LAST@|${LAST:-}|g" "$HERE/prompts/$1"
 }
 
 brief() {  # <round> [findings file]
@@ -132,9 +133,50 @@ gates() {  # <round>: the tests related to the unit's files
   tail -n 10 "$U/related.log"
 }
 
+size_of() {  # <round>: lines the unit adds and deletes, its new files counted in full
+  local add del f
+  read -r add del < <(awk '/^(\+\+\+|---) /{ next } /^\+/{ a++ } /^-/{ d++ } END { print a + 0, d + 0 }' "$U/diff-$1.patch")
+  while IFS= read -r f; do [ -f "$W/$f" ] && add=$((add + $(wc -l < "$W/$f"))); done < <(new_files | owned)
+  echo "$add $del"
+}
+
+size_note() {  # <round>: the SIZE line, GREW when review rounds added a quarter more than round 1 (and 10+ lines)
+  local a d a1 d1
+  [ -s "$U/size-$1" ] || return 0
+  read -r a d < "$U/size-$1"
+  printf 'SIZE +%s -%s' "$a" "$d"
+  if [ "$1" != 1 ] && [ -s "$U/size-1" ]; then
+    read -r a1 d1 < "$U/size-1"
+    printf ' (round 1: +%s -%s)' "$a1" "$d1"
+    [ $((a + d)) -le $(((a1 + d1) * 5 / 4 + 10)) ] || printf ' GREW'
+  fi
+  echo
+}
+
+last_thread() {  # <round>: the latest earlier round with a correctness review on Codex, and its thread id
+  local r ev id model
+  read -r model _ < <(model_of correctness) || return 1
+  case $model in gpt-*) ;; *) return 1 ;; esac
+  for ((r = $1 - 1; r >= 1; r--)); do
+    ev=$U/review-correctness-$r.events.jsonl
+    [ -f "$ev" ] && [ -s "$U/review-correctness-$r.md" ] || continue
+    [ ! -f "${ev%.jsonl}.limit.jsonl" ] || return 1
+    id=$(sed -nE 's/.*"type":"thread\.started","thread_id":"([^"]+)".*/\1/p' "$ev" | head -n 1)
+    [ -n "$id" ] && { echo "$r $id"; return 0; }
+    return 1
+  done
+  return 1
+}
+
 run_reviewer() {  # <role> <models.md key> <round>; one retry when the reply has no verdict
   local out=$U/review-$1-$3.md rc
   [ -f "$U/review-$1-$3.subagent" ] && [ -n "$(verdict "$1" "$3")" ] && return 0
+  if [ -s "$U/review-$1-$3.resume.md" ] && [ -n "${THREAD:-}" ]; then
+    rm -f "$out"
+    CODEX_RESUME_THREAD=$THREAD run_model "$2" read-only "$W" "$U/review-$1-$3.resume.md" "$out" &&
+      [ -n "$(verdict "$1" "$3")" ] && { touch "$U/review-$1-$3.resumed"; return 0; }
+    mv -f "$out" "${out%.md}.resume-failed.md" 2> /dev/null
+  fi
   for _ in 1 2; do
     rm -f "$out"
     run_model "$2" read-only "$W" "$U/review-$1-$3.brief.md" "$out"
@@ -160,19 +202,51 @@ review() {  # <round>; round 1 runs both reviewers, later rounds only correctnes
   : > "$U/diff-$n.patch"
   [ -z "$(unit_files)" ] || unit_files | tr '\n' '\0' | xargs -0 git -C "$W" diff "$BASE" -- > "$U/diff-$n.patch"
   new_files > "$U/new-$n.txt"
+  size_of "$n" > "$U/size-$n"
+  rm -f "$U/review-correctness-$n.resume.md" "$U/review-correctness-$n.resumed"
+  THREAD="" LAST=""
+  [ "$n" = 1 ] || read -r LAST THREAD < <(last_thread "$n")
   for role in $roles; do
     {
       fill "review-$role.md" "$n"
       conventions_section
       printf '\n## Unit\n\n'; cat "$U/spec.md"
+      size_section "$n"
       printf "\n## Writer's report\n\n"; cat "$U/result-$n.md"
     } > "$U/review-$role-$n.brief.md"
   done
+  if [ -n "$THREAD" ]; then
+    { fill review-correctness-resume.md "$n"; size_section "$n"; printf "\n## Writer's report\n\n"; cat "$U/result-$n.md"; } \
+      > "$U/review-correctness-$n.resume.md"
+  fi
   run_reviewer correctness correctness "$n" &
   [ "$n" = 1 ] && run_reviewer standards "$standards_key" "$n" &
   wait
+  [ ! -f "$U/review-correctness-$n.resumed" ] || resumed=$LAST
   v_correctness=$(verdict correctness "$n")
   if [ "$n" = 1 ]; then v_standards=$(verdict standards "$n"); else v_standards=skipped; fi
+}
+
+size_section() {  # <round>
+  [ "$1" != 1 ] && [ -s "$U/size-1" ] || return 0
+  printf '\n## Size\n\n%s\n' "$(size_note "$1")"
+}
+
+open_ids() {  # <round>: the BLOCKING findings with an id that the round before left open
+  grep -E '^BLOCKING F[0-9]+ ' "$U/findings-$(($1 - 1)).md" 2> /dev/null
+}
+
+ledger() {  # <round>: its BLOCKING findings, each with an id; an open id the reviewer neither resolved nor repeated stays open
+  local last id rest line
+  last=$(cat "$U"/findings-*.md 2> /dev/null | sed -nE 's/^BLOCKING F([0-9]+) .*/\1/p' | sort -n | tail -n 1)
+  last=${last:-0}
+  while IFS= read -r line; do
+    if [[ $line =~ ^BLOCKING\ F[0-9]+\  ]]; then echo "$line"; else last=$((last + 1)); echo "BLOCKING F$last ${line#BLOCKING }"; fi
+  done < <(findings_of BLOCKING "$1")
+  while read -r _ id rest; do
+    grep -qE "^[-*[:space:]]*(\*\*)?($id(\*\*)?:? +RESOLVED|BLOCKING(\*\*)?:? +$id )" "$U/review-correctness-$1.md" 2> /dev/null ||
+      echo "BLOCKING $id (not checked in round $1) $rest"
+  done < <(open_ids "$1")
 }
 
 tagged() {  # <kind> <files...>: finding lines of that kind, list and bold markers stripped
@@ -216,7 +290,8 @@ summarize() {  # <status> <round> [detail]
   {
     echo "UNIT $UNIT  STATUS $1  ROUND $2/$MAX  TEST $tst  BLOCKING $blocking  ADVISORY $advisory  COMMIT ${committed:-none}"
     [ -z "${3:-}" ] || echo "$3"
-    echo "REVIEW correctness=${v_correctness:-none} standards=${v_standards:-none}"
+    echo "REVIEW correctness=${v_correctness:-none} standards=${v_standards:-none}${resumed:+ (correctness resumed its round-$resumed thread)}"
+    size_note "$2"
     sed -n 's/^RELATED SKIPPED (\(.*\))$/RELATED skipped: \1/p' "$U/gates-$2.log" 2> /dev/null
     case $tst in
       pass | not-run) ;;
@@ -260,7 +335,7 @@ case $MODE in
   *) echo "usage: unit.sh <worktree> <unit-dir> start [rounds] | check <round>" >&2; exit 64 ;;
 esac
 
-test_rc="" v_correctness="" v_standards="" committed=""
+test_rc="" v_correctness="" v_standards="" committed="" resumed=""
 findings=$U/findings-$n.md
 rm -f "$findings" "$U/gates-$n.log"
 [ -s "$U/result-$n.md" ] || { summarize NO_RESULT "$n" "The writer left no $U/result-$n.md."; exit 3; }
@@ -291,7 +366,7 @@ if [ "$test_rc" = infra ]; then
   exit 5
 fi
 if [ "$test_rc" -ne 0 ]; then
-  { echo "BLOCKING \`$TEST\` exits $test_rc; full output in $U/test-$n.log. Its last lines:"; echo '```'; tail -n 30 "$U/test-$n.log"; echo '```'; } > "$findings"
+  { echo "BLOCKING \`$TEST\` exits $test_rc; full output in $U/test-$n.log. Its last lines:"; echo '```'; tail -n 30 "$U/test-$n.log"; echo '```'; open_ids "$n"; } > "$findings"
   next "test failed (exit $test_rc)"
 fi
 
@@ -305,7 +380,7 @@ if grep -q '^RUNNER CRASHED' "$U/gates-$n.log"; then
 fi
 if grep -q '^RELATED TESTS FAILED' "$U/gates-$n.log"; then
   test_rc=related
-  { echo "BLOCKING Tests related to the changed files fail:"; echo '```'; sed -n '/^RELATED TESTS FAILED/,$p' "$U/gates-$n.log"; echo '```'; } > "$findings"
+  { echo "BLOCKING Tests related to the changed files fail:"; echo '```'; sed -n '/^RELATED TESTS FAILED/,$p' "$U/gates-$n.log"; echo '```'; open_ids "$n"; } > "$findings"
   next "related tests failed"
 fi
 
@@ -336,7 +411,7 @@ fi
 if [ -n "$(findings_of ADVISORY "$n")" ]; then
   { echo "## $UNIT round $n"; findings_of ADVISORY "$n" | sed 's/^ADVISORY /- /'; echo; } >> "$ADVISORY"
 fi
-findings_of BLOCKING "$n" > "$findings"
+ledger "$n" > "$findings"
 if [ -s "$findings" ]; then
   next "test passed, $(wc -l < "$findings" | tr -d ' ') blocking"
 fi

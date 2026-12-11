@@ -4,6 +4,8 @@
 # Settings (`Codex fallback`, `Codex env unset`) come from the repo's `## Skill settings` in AGENTS.md
 # (else CLAUDE.md), then the setup's skill-settings.md.
 # Exit 3: usage limit hit, with no Codex fallback or on the fallback too.
+# CODEX_RESUME_THREAD=<thread id> continues that thread with the brief instead of starting one; a resumed
+# run gets no fallback, so a usage limit exits 3.
 set -uo pipefail
 
 model=$1 effort=$2 sandbox=$3 worktree=$4 brief=$5 result=$6
@@ -37,16 +39,20 @@ limit_hit() {  # <events>: a usage-limit error in the error events or non-JSON o
 unset_args=()
 while IFS= read -r -d '' name; do unset_args+=(-u "$name"); done < <(words "$(setting 'Codex env unset')")
 
+resume=()
+[ -z "${CODEX_RESUME_THREAD:-}" ] || resume=(resume "$CODEX_RESUME_THREAD")
+
 run() {
   env ${unset_args[@]+"${unset_args[@]}"} \
     codex exec "$@" -c check_for_update_on_startup=false --sandbox "$sandbox" -C "$worktree" \
-    --json -o "$result" - < "$brief" > "$events" 2>&1
+    --json -o "$result" ${resume[@]+"${resume[@]}"} - < "$brief" > "$events" 2>&1
 }
 
 run -m "$model" -c "model_reasoning_effort=\"$effort\"" "$@"
 rc=$?
 [ "$rc" -eq 0 ] && exit 0
 limit_hit "$events" || exit "$rc"
+[ "${#resume[@]}" -eq 0 ] || exit 3
 
 fallback=()
 while IFS= read -r -d '' arg; do fallback+=("$arg"); done < <(words "$(setting 'Codex fallback')")

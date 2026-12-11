@@ -86,8 +86,15 @@ findings go to `## Unresolved`. With `U=$S/unit.sh`:
 
 Reviewers tag each finding. **BLOCKING**: a bug with its input and wrong result, an unmet acceptance
 item, a test gap hiding a named defect, a broken repository boundary. Only a failing test or a
-BLOCKING finding starts another round. **ADVISORY** (test strength, style) is appended to
-`units/advisory.md` and never starts a round.
+BLOCKING finding starts another round. **ADVISORY** (test strength, style, code the acceptance does
+not need) is appended to `units/advisory.md` and never starts a round.
+
+`check` gives each BLOCKING finding an id (`F1`…) that later rounds keep: the reviewer marks it
+`RESOLVED` or repeats it, and an id it skips stays open. From round 2, when `correctness` runs on Codex,
+`check` resumes that reviewer's previous thread with a short brief (the open ids and the change since
+it last looked) and falls back to a fresh review if the resume fails. `SIZE` in `summary.md` counts the
+unit's added and deleted lines; `GREW` means later rounds added well over round 1's size, so the
+layer review's triage checks those additions are needed.
 
 Read only the first line of `summary.md` and follow its `STATUS`:
 - `NEXT`: step 2 with `brief-<n+1>.md`.
@@ -123,8 +130,8 @@ Once per layer, after its last unit, all on the same state, independently (no re
 another's verdict). The base is the layer below, or the default branch for the bottom layer.
 - **Codex**: write `.agent-team/layer-<layer>/brief.md` with the layer's purpose, its acceptance, the
   base, the `Conventions` setting, and this task: "Review `git diff <base>` plus untracked files for
-  bugs, unmet acceptance, tests that would pass against broken code or miss the writer prompt's test bar, and code that breaks the repo's
-  AGENTS.md rules. At most 15 lines of `file:line — consequence — evidence`, then
+  bugs, unmet acceptance, tests that would pass against broken code or miss the writer prompt's test bar, code that breaks the repo's
+  AGENTS.md rules, and code, tests or guards the acceptance does not need. At most 15 lines of `file:line — consequence — evidence`, then
   `VERDICT: CLEAN | CHANGES`." Run `bash $S/model.sh layer-review read-only <worktree> <brief> <reply>`
   in the background.
 - **Claude**: a subagent on the `research` model, with the same task.
@@ -133,6 +140,8 @@ another's verdict). The base is the layer below, or the default branch for the b
 Triage every report and `units/advisory.md`:
 - A finding raised by one reviewer only is a hypothesis until you confirm it in the code.
 - Keep a finding when it names a real consequence; drop style preferences and hypothetical hardening.
+- **Scope check**: compare `git diff --shortstat <base>` with what the acceptance needs; a unit whose
+  `SIZE` says `GREW` gets its later-round additions read one by one. Cut what nothing needs.
 - **Slop check** on the layer's diff: comments that narrate what the code says or how it got there,
   casts and `any` that hide a type, dead code, debug output, defensive checks no caller needs, tests
   that assert nothing.
