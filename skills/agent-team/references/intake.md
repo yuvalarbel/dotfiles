@@ -13,8 +13,8 @@ pointer:
 | --- | --- | --- |
 | `session` | the runtime's session id or name, or exact title | **message** (a handoff request), or **read** as the fallback |
 | `artifact` | claude.ai artifact URL | Artifact tool, `action: "read"` |
-| `issue` | GitHub issue URL, or a tracker id | `gh issue view`, or the tracker's tool |
-| `doc` | a document URL in a connected tool | that tool's connector |
+| `linear` | issue id, project or view | the Linear MCP |
+| `notion` | page URL | the Notion MCP |
 | `file` | absolute path (plan, handoff doc) | Read |
 | `pr` / `branch` | URL or name | `gh pr view`, `git log` |
 
@@ -32,7 +32,7 @@ elsewhere) into `RUN/intake/raw/` first, and read the copy.
 
    ```
    handoff-request | step - | rev 0 | from design-lead | ack-by <time>
-   A new agent-team run is consolidating this work into one plan: <run goal>. Please write a handoff for its design lead to <RUN>/intake/session-<your-slug>.md, following a `handoff` skill when one is installed (reference artifacts by path or URL instead of copying them; redact secrets), with these sections:
+   A new agent-team run is consolidating this work into one plan: <run goal>. Please write a handoff for its design lead to <RUN>/intake/session-<your-slug>.md, following <repo>/.agents/skills/handoff/SKILL.md when it exists (reference artifacts by path or URL instead of copying them; redact secrets), with these sections:
    ## Scope — what part of the work you own or explored
    ## Decisions — each with its reason, and whether the user confirmed it
    ## Done — merged PRs, branches, SHAs, verified or not
@@ -46,7 +46,9 @@ elsewhere) into `RUN/intake/raw/` first, and read the copy.
    transcript with **read**, and write the same file from it, marked `(from transcript)`.
 2. **Read every other source** through subagents, one per source or per small group (`research` for plans and
    design documents, `bookkeeping` for issue lists). Each returns the same sections as text, and you write
-   `RUN/intake/<type>-<slug>.md`.
+   `RUN/intake/<type>-<slug>.md`. **Short-circuit:** when § Sources holds only one `file` source, small
+   (≤ 200 lines) or already copied verbatim into `kickoff.md`, read it directly and write both its
+   intake file and `RUN/intake/summary.md` yourself, skipping the research subagents in steps 2–3.
 3. **Consolidate.** A `research` subagent reads every intake file and returns the consolidated text, and you
    write `RUN/intake/summary.md` from it:
    - the work as one list: done, in flight, not started;
@@ -80,7 +82,7 @@ Then shape the remaining plan with the user as usual (`roles/design-lead.md`).
 
 | Origin | State at kickoff | Then |
 | --- | --- | --- |
-| `merged` | `merged`, or `VERIFIED` when a source shows prod evidence | The monitor, when the run has one, verifies the unverified ones once the run starts |
+| `merged` | `merged`, or `VERIFIED` when a source shows prod evidence | The monitor verifies the unverified ones once the run starts |
 | `in-flight` (an open PR or a branch) | `in-progress` or `pr-open` | The implementation lead adopts it (below) |
 | `new` | `planned` | The normal flow |
 

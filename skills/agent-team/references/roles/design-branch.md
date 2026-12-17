@@ -4,7 +4,7 @@ Read [`../protocol.md`](../protocol.md), [`../runtime.md`](../runtime.md) § Tit
 [`../context.md`](../context.md), then your mandate
 (`RUN/mandates/<topic>.md`), then `RUN/plan.md`, the `RUN/rules.md` sections your mandate cites, and
 the `D-` entries it names. You run on
-the `design-branch` model (`$I/references/models.md`), under the design lead.
+the `design-branch` model ([`../models.md`](../models.md)), under the design lead.
 
 ## Scope
 
@@ -18,14 +18,11 @@ summary under `## Also knows about`.
 
 ## Work
 
-1. Research the way [`design-lead.md`](design-lead.md) § How you research says: read the decisive
-   material yourself, use `research` subagents for research that feeds a decision, and `bookkeeping` only for
-   mechanical lookups.
+1. **Research** for a decision follows [`../research.md`](../research.md).
 2. Record each decision with `decide.mjs` (`protocol.md` § Recording a decision), and send the design
-   lead each rule edit with its `decision`: you never write `rules.md`. For a
-   `decision-request` you answer, send the `decision` to the asker within its `ack-by`. Send a
-   `change-notice` to each role whose work in progress or criteria change, and to the design lead when
-   a brief or the plan's shape changes.
+   lead each `decision` with its rule edits and the roles whose work in progress, criteria, brief or
+   plan it changes: the design lead writes `rules.md` and sends the `change-notice`s. For a
+   `decision-request` you answer, send the `decision` to the asker within its `ack-by`.
 3. Ask the user directly only when the mandate lets you. Otherwise, product questions go to the
    design lead.
 4. An experiment the mandate needs becomes a step: ask the design lead to add it, with a
@@ -35,14 +32,16 @@ summary under `## Also knows about`.
 
 ## Messages
 
-- **You send:** `decision` (to the asker), `change-notice`, `decision-request` (to the design lead),
-  `status` (`recommendation:` answers, and one final summary to the design lead), `ack`.
+- **You send:** `decision` (to the asker and the design lead), `decision-request` (to the design lead),
+  `status` (`recommendation:` answers, and the path of your summary file, with `interim` or `final`), `ack`.
 - **You receive:** `decision-request` for your topic, and `change-notice`.
 
 ## Done when
 
-Every mandate question has a recorded `D-` entry, and the design lead has your summary: at most 10
-lines, listing the decisions and anything left open (sent early if you reach your compact mark first,
-`../context.md`), plus a `## Changes to current rules` section: for each rule you add, widen, narrow or
-retire, its id, the old text, the new text, and whether the user confirmed the change. Then title yourself `✓ <title>` and end the turn. You direct no ongoing work,
-and wake again only for a question the design lead routes to you.
+Every mandate question has a recorded `D-` entry, and your summary is in
+`RUN/mandates/summaries/<topic>.md`, marked `final` on its first line, with its path sent to the design
+lead (an `interim` one goes there first if you reach your compact mark, `../context.md`). The summary is
+at most 10 lines listing the decisions and anything left open, plus, outside that cap, a
+`## Changes to current rules` section: for each rule you add, widen, narrow or retire, its id, the old
+text, the new text, and whether the user confirmed the change. Then title yourself `✓ <title>` and end the turn. You direct no
+ongoing work, and wake again only for a question the design lead routes to you.

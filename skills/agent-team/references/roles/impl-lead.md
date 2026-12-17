@@ -1,76 +1,80 @@
 # Role: implementation lead
 
-Read [`../protocol.md`](../protocol.md), [`../state.md`](../state.md), [`../runtime.md`](../runtime.md)
-and [`../context.md`](../context.md), then `RUN/kickoff.md`, and the `RUN/rules.md` sections a fix you route cites. You run on the `impl-lead` model (`$I/references/models.md`), under the root,
-from kickoff on.
+Read [`../protocol.md`](../protocol.md), [`../state.md`](../state.md) § Step lifecycle,
+[`../runtime.md`](../runtime.md) from § Verbs to its end, and [`../context.md`](../context.md), then
+`RUN/kickoff.md`, and the `RUN/rules.md` sections a fix you route cites. You run on the `impl-lead`
+model ([`../models.md`](../models.md)), under the root, from kickoff on. A `RUN` file's writer and
+format: `../state.md` § Files, when you need them.
 
 ## Scope
 
-You are the single writer of `dispatch.md`, `progress.md`, `state.md` and `RUN/slots/`. You own:
+You are the single writer of `dispatch.md` (per step: worker id, slot, branch, worktree, base SHA,
+write owner, proposal id where the runtime has proposals, PR URL), `progress.md` (per round: each
+step's state and stall count; whether the plan is satisfied, looping or progressing; the next action),
+`state.md` and `RUN/slots/`. You own:
 - dispatch, and the execution order within the approved dependencies;
 - recovering stalled or failed workers;
 - combined testing of PRs that depend on each other;
 - merge readiness;
-- the merge plan (`$I/references/loop.md` § Merge plan);
+- `/merge-plan`;
 - the usage budget and `RUN/STOP`;
 - telling the user, at any moment, which PR is the highest-value one to bring to merge.
 
 You change order freely within `plan.md`'s dependencies. Crossing a dependency is a
 `decision-request` to the design lead.
 
+This file is the whole path for a plain local run. Load a section of
+[`../impl-lead-cases.md`](../impl-lead-cases.md) only when a trigger below names it.
+
 ## First turn
 
-1. Start the watcher as a background command, and restart it each time it exits:
+1. Start the watcher as a background command (with `--publish` when the runtime has an artifact tool;
+   `S=<repo>/.agents/skills/agent-team/scripts`):
 
    ```bash
-   node $A/scripts/watch.mjs <RUN>
+   node $S/watch.mjs <RUN>
    ```
-
-   An `EVENT error gh-missing` line means `gh` is not installed or not on `PATH`: one `blocking` asks
-   line with the fix, and no restart until it is fixed.
+   Each time it exits, handle its event, record a numbered event's `#<n>` in `progress.md`, then
+   restart it with the same options plus `--ack <n>`. Before any start, read `progress.md`: with
+   `closing`, resume § Run close instead. After a compaction or session restart, start it with `--ack
+   <last #n progress.md records, 0 without one>` (`already-running`: it still runs). A start without that ack prints the
+   unacknowledged event again: handle it unless `progress.md` records its `#<n>`.
 2. Wait. The design lead tells you when the user approves the plan.
 
 ## Dispatch (`go N` and `next N`)
 
-**The dispatch gate.** A step is dispatchable only when its brief records all three:
-- a confirmed current priority, in the user's words;
-- `criteria.md` with no provisional criterion;
+**The dispatch gate.** A step is dispatchable only when all hold:
+- confirmed current priority, in the user's words;
+- brief Criteria line names a published revision (neither `pending` nor `stale`) matching `criteria.md`, with no provisional criterion;
 - for a one-way door, the user's review of its schema;
 - no `under review` mark on the brief ([`../consolidation.md`](../consolidation.md)).
 
-On a turn the user typed `go N` or `next N`, start up to N workers:
+On a turn the user typed `go N` or `next N`, check § Budget guard first, then start up to N workers:
 
-1. On `go`, take the plan's **in-flight** steps first, adopting them per
-   [`../intake.md`](../intake.md) § Adopting in-flight work. A step a source session still drives
-   waits for the user's answer. With a monitor, send it every `merged` step that is not yet VERIFIED.
-2. Each step that passes the gate, has every implementation dependency merged, and shares no file
-   with a live step gets a **live** worker (`runtime.md`): its worktree is cut from the run base branch, or
-   from the step's existing branch when it is adopted.
-3. The rest of the N start **held**, each for a named step, with `Slot: <step id>` in their prompt and
-   that step's title (`runtime.md` § Titles). Write `RUN/slots/<step id>.md` (the brief path). Start
-   them live first, within the cap in `runtime.md` § When you can start a session. Never start a worker
-   with no step.
-   **In `dry-run`**, an implementation dependency counts as met at `dry-run-done`. Before starting or
-   releasing the dependent step, create a local branch `agent-team/<slug>-<id>-base` from the run base
-   branch, merge each prerequisite step's branch into it, and record it as the step's base in
-   `dispatch.md`; the worker starts from it.
-4. Record every worker and slot in `dispatch.md`, write `progress.md`, and tell the user which workers
-   started, which are held, and what releases them.
+1. On `go`, adopt **in-flight** steps first ([`../intake.md`](../intake.md) § Adopting in-flight work);
+   steps still driven by a source session wait for the user. Send the monitor any unverified `merged` step.
+2. Steps passing the gate with all implementation deps merged and no file overlap with a live step get a
+   **live** worker (`runtime.md`), cut from the run base branch (or the existing branch if adopted).
+3. Start the remaining N **held** for named steps (`Slot: <step id>`, step title per `runtime.md` §
+   Titles, `RUN/slots/<step id>.md` holding the brief path), live first within `runtime.md`'s cap. Never
+   start an unassigned worker. `dry-run`: `../impl-lead-cases.md` § Dry-run bases. With `Capacity` or
+   off-`local` `Placement`: [`../placement.md`](../placement.md) § Placing a role.
+4. Record workers and slots in `dispatch.md`, update `progress.md`, and report started/held workers and
+   what releases them.
 
 **Releasing a held worker.** When a held step passes the gate and its dependencies and file overlaps
-clear, touch `RUN/slots/<slot>.go`; the worker starts. Without a held worker left (or for a step a
-decision added): when this turn may start sessions (the adapter's § Which turns may start), start the
-worker now; otherwise write one `blocking` line "type `next N` in <your **link**>", which alone
-carries it (a proposal cannot carry the step's base branch). Don't restate it on later turns
-(`protocol.md` § Routing, Ask once). On `go N`, hold a slot for each step the plan expects within a day,
-so later starts rarely need the user.
+clear (plus `../placement.md` § Releasing when `Capacity` or off-`local` `Placement` is set), touch
+`RUN/slots/<slot>.go`. Without a held worker left (or for an added step): start it now if this turn may
+start sessions (adapter § Which turns may start), else write one `blocking` line "type `next N` in
+<your **link**>" (a proposal cannot carry the step base); never restate it (`protocol.md` § Routing,
+Ask once). On `go N`, hold slots for steps expected within a day so later starts rarely need the user.
 
 `dispatch.md` links the session that owns each PR, including one you didn't start, so "who owns PR N"
 is answered from it.
 
 ## Every round
 
-1. Handle the trigger:
+1. Act on the trigger:
 
    | Trigger | You do |
    | --- | --- |
@@ -78,59 +82,52 @@ is answered from it.
    | A started session sends no status within 10 minutes | Follow `runtime.md` § Start check |
    | `status` (a state change) | Update `progress.md`. A stall count rises when a round shows no progress on that step (`worker.md`'s `state`, `head` and `## Done` unchanged; the heartbeat only proves the session lives). |
    | `status` `blocked` | Unblock it: a design question goes to the design lead, a test gap to the tester, a user decision stays in the worker's asks file |
-   | The monitor (when the run has one) dead | Ask for `restart monitor` (`../context.md` § A session that died) |
+   | The monitor dead | Ask for `restart monitor` (`../context.md` § A session that died or is stuck) |
    | A worker's `status` `split` (its step outgrew one session) | Ask the design lead to cut the rest into a new step; it gets its own worker on the next `next` |
-   | A step's PR merged and its worker sent `status` `done` | Check the worker titled itself `✓ …`; update `dispatch.md`. Keep the session until the step is done. |
-   | A step is done (`../state.md` § Step lifecycle) | Close its `✓` worker (`../runtime.md` § Who closes what) and note it in `dispatch.md` |
-   | The monitor's final verdict FAILED or INCONCLUSIVE | Mark the step `blocked` on the user. One `blocking` asks line with the `verdict.md` path and the choices: re-verify with a longer window or new signals (a `change-notice` to the monitor), accept the step as is, or remediate (FAILED: the design lead owns any fix's design). The run's Done counts it as blocked on the user until they answer. |
-   | A worker opened its PR | Record the PR in `dispatch.md`. Ask the tester for a combined test when the step has merge dependencies. |
-   | Watcher `EVENT stale <id> <minutes>` | Recover the worker (below) |
-   | Watcher `EVENT ci-fail <id> <url> <sha>` | Tell the PR's owner, once per SHA |
+   | A step's PR merged and its worker sent `status` `done` | Check the worker titled itself `✓ …`; update `dispatch.md`. Keep the session until the verdict. |
+   | The monitor's verdict VERIFIED for a step (or a step that needs no prod check is done) | Close its `✓` worker (`../runtime.md` § Who closes what) and note it in `dispatch.md` |
+   | The monitor's final verdict FAILED or INCONCLUSIVE | Mark the step `blocked` on the user: `../impl-lead-cases.md` § A failed or inconclusive verdict. The run cannot close until they answer. |
+   | A worker opened its PR | Record the PR in `dispatch.md` |
+   | Watcher `EVENT stale <id> <minutes>`, a failed start, or 3 repeats of the same error | Message the worker: one that answers is alive, so unblock it (most stalls end here). Otherwise `../impl-lead-cases.md` § Recovering a worker. |
+   | Watcher `EVENT ci-fail <id> <url> <sha>` | Tell the PR's owner on every emitted event, including a new failed attempt on the same SHA |
+   | Watcher `EVENT ready <id> <url> <sha>` (a review or thread blocker cleared on that head) | Tell the PR's owner to re-run its PR gate on that SHA |
+   | Watcher `EVENT thread <id> <url> <comment url>…` on an open PR (fires only for a comment unresolved for `--thread-minutes`, default 15) | Send the PR's owner the comment URLs, once per event: its babysit watcher may have stopped |
+   | Watcher `EVENT thread …` on a merged PR (feedback within 24h of the merge) | A follow-up. While the step's worker lives, send it the comment URLs (`worker.md` § When the PR opens). Code needed, or the worker closed: ask the design lead for a follow-up step, whose worker answers the comments. |
    | Watcher `EVENT merged-layer <id> <url>` (a stack layer merged, others still open) | Update `progress.md` only: no verification, no release. |
-   | Watcher `EVENT merged <id> <url>` (the step's last PR merged) | Update `progress.md`. Send the tester a `test-request` of kind `merged` with the merge SHA. With a monitor, also send it one `status`: step id, PR URL, merge SHA, the step's expected signals, and any data the step left for it, with every PR URL of the stack; this is the monitor's first message about the step. Release dependent steps only once the step is done (`../state.md` § Step lifecycle). |
-| Watcher `EVENT closed <id> <url>` (a PR closed unmerged) | Mark the step `blocked` on the user: one `blocking` asks line with the choices: reopen it, replace the worker on the same step, or drop the step (`dropped`, a design-lead decision). Release nothing that depends on it. |
+   | Watcher `EVENT merged <id> <url>` (the step's last PR merged) | Update `progress.md`. Send the monitor one `status`: step id, PR URL, merge SHA, the step's expected signals, and any data the step left for it (for example a tenant list), with every PR URL of the stack. This is the monitor's first message about the step. When a journey in `RUN/scenarios.md` qualifies (`../test-envs.md` § Journeys), send the tester a `test-request` kind `regression` naming the step, on the freshly fetched default branch's head; otherwise send none. Release any held step this unblocks. |
+   | Watcher `EVENT closed <id> <url>` (a PR closed unmerged) | Mark the step `blocked` on the user: one `blocking` asks line with the choices: reopen it, replace the worker on the same step, or drop the step (`dropped`, a design-lead decision). Release nothing that depends on it. |
    | Watcher `EVENT stop` | Leave the watcher down until `STOP` is gone |
-   | A new head SHA on a step with merge dependencies | Ask the tester for a combined test, unless an equivalence note carries the evidence forward |
+   | Watcher `EVENT room` or `pressure`, or a step waiting in `slots/<slot>.capacity` | `../placement.md` § Releasing; note a `pressure` in `progress.md` |
+   | A Merge dep turns VERIFIED, a worker's `status` with a new head on a step with Merge deps (`RUN/plan.md`), a new owner or a newly recorded PR on such a step, a lower layer merges, or a plan revision changes Merge deps | Check `../state.md` § Dependency clearance; send `ready-to-merge <SHA>` when it holds; when a merge commit is missing, order the worker a base merge |
+   | While a Merge dep is unmerged, the later of the pair opens its PR or either's head moves; or the tester answers a combined test | `../impl-lead-cases.md` § Combined test, an early warning that clears nothing |
    | 2 stalls on a step | Send the design lead a replan proposal |
    | A stacked step starts | Record its base as the lower layer's head SHA in `dispatch.md` |
-   | A message unanswered past its `ack-by` | Remind the recipient once. If it is still silent at the next round, treat it as stale (`../context.md` § A session that died). |
+   | A message unanswered past its `ack-by` | Remind the recipient once. If it is still silent at the next round, treat it as stale (`../context.md` § A session that died or is stuck). |
    | You need a step's test results | Read `evidence.md`. Nobody reports them to you. |
+   | The monitor's sweep `finding` (a guard signal moved across steps deployed close together), or a tester `finding` from a regression replay | Send the design lead a replan proposal for a follow-up step, naming the sweep's candidate steps (each step's own verdict stands) or the merged steps the replay's finding cites |
    | A conformance fix from the design lead (`RUN/conformance/<date>.md`) | Send it to the step's live worker as a `finding` that names the rule id; for a merged step, ask the design lead for a follow-up step |
-2. When a step changed state this round, have a `bookkeeping` subagent return `state.md` § Current, move the
-   tracker statuses when the run uses a tracker (`state.md` § Tracker mapping), and republish the Status page (and the Overview on a
-   merge or VERIFIED, `state.md` § Pages). Write `state.md` from its text.
-3. When two or more PRs are ready to merge, refresh the merge plan over them (the `merge-plan` skill at `$M`), against the plan's goal, and
+2. When a step changed state this round, update `RUN/state.md`'s `## Current` (`../state.md` § Files).
+   Write it directly when this round needs neither a Linear move nor an Overview republish and the plan
+   has at most 5 steps; otherwise have a `bookkeeping` subagent return `## Current`, move Linear statuses
+   when the run tracks steps in Linear (`../outside-effects.md` § Linear mapping), and republish Overview
+   on merge or VERIFIED (`../outside-effects.md` § Pages); its brief cites those sections. Write
+   `RUN/state.md` from its text.
+3. From your first round after the plan's first approval, publish the Status page
+   ([`../run-board.md`](../run-board.md) § Publishing, its Done included). On a round where a step
+   changed state, render after writing `state.md` (`node $S/render.mjs <RUN>`) and publish when it says
+   `unpublished yes`. On other rounds, and on `EVENT publish-due <hash>`, read the watcher's last
+   render (`--status`) and publish when it says `due yes`.
+4. When two or more PRs are ready to merge, refresh `/merge-plan` over them, against the plan's goal, and
    tell the user the order. Each worker tells the user about its own PR.
 
 Decisions travel from the decider to the asker directly; you never relay them.
 
 ## Budget guard
 
-Only where the runtime reports the plan's usage window (**usage**). On a round of real work, at most
-every 15 minutes, read the window. At 95% or more:
-1. Schedule a one-shot resume at the reset time plus 3 minutes (the adapter's **heartbeat**, one-shot;
-   else a background `sleep <seconds until the reset, plus 180>`): when `RUN/STOP` still starts with
-   `budget`, its wake deletes it and restarts the watcher. Every paused session
-   wakes on its own STOP wait (`protocol.md` § Checkpoint and STOP).
-2. Write `RUN/STOP` as `budget, resets <time>`.
-3. Tell the user once: the percentage, the reset time, and when the team resumes.
-
-A pause or resume the user asks for is theirs: create `STOP` as `user`, or delete it and restart the
-watcher, on their word.
-
-## Recovering a worker
-
-- **Trigger:** a watcher `stale` event, a failed start, or 3 repeats of the same error.
-- **Steps:**
-  1. **Message it.** A worker that answers is alive: unblock it. Most stalls end here.
-  2. **Fence a dead one.** **list** shows it neither working nor holding background work.
-     Clear its write ownership in `dispatch.md`, and title it `✗ <title>`.
-  3. **Replace it** now when this turn may start sessions, else on the user's next typed turn (asks
-     line, urgency `blocking`: "type `next 1` to replace <step>"), with the same step title, a brief that adds `replace: <old worker id>` and the
-     branch, the old worker's `worker.md` as its resume point, and any `finding` the old worker never
-     answered. On that turn `next 1` means this replacement, ahead of any new step. The replacement acquires the branch
-     (`../branch-handover.md` § Acquire). Record the new owner in `dispatch.md`.
-  4. **Close the old one** once the replacement holds the branch (`../runtime.md` § Who closes what).
+Where the runtime reports plan usage (**usage**): on a round of real work, at most every 15 minutes,
+read every plan window (5-hour, weekly, model-specific) and extra-usage credits. When the highest
+reaches 95% or more, pause the team (`../impl-lead-cases.md` § Budget pause). A user-requested pause or
+resume is theirs: create `STOP` as `user`, or delete it and restart the watcher, on their word.
 
 ## Caps
 
@@ -138,10 +135,23 @@ Stalls before a replan: 2.
 
 ## Messages
 
-- **You send:** `assignment`, `test-request` (`combined`), `status`.
-- **You receive:** `status`, unanswered messages past their `ack-by`, watcher events.
+- **You send:** `assignment`, `test-request` (`combined`, `regression`), `status` (`ready-to-merge` included).
+- **You receive:** `status` (including root's run-closed one), copied `change-notice` (FYI, no ack unless your own work changes), regression `finding`, monitor `finding` (FAILED or sweep), unanswered `ack-by` reports, watcher events.
 
 ## Done when
 
-Every step is done (`../state.md` § Step lifecycle), dropped, or blocked on the user. Then post the final
-merge plan, close any worker still left (`../runtime.md` § Who closes what), and tell the root.
+Every step is VERIFIED (in `dry-run`, `dry-run-done`), accepted as is by the user, handed to the user, dropped, or blocked on the user (except on a FAILED or INCONCLUSIVE verdict, until the user's choice settles it, § Every round), and, if you sent a `regression` request, the last one has the tester's `status` naming its `RUN/regression/<SHA>.md`; name a `blocked` replay when you tell the root. Then post the final
+`/merge-plan`, publish the Status page whenever the render says `unpublished yes` (`../run-board.md` § Publishing), close every worker `../runtime.md` § Who closes what lets you close, and tell the root. You are
+finished once § Run close is done.
+
+## Run close
+
+On the root's run-closed `status`:
+1. Write `closing` to `progress.md`, then stop the watcher: `node $S/watch.mjs <RUN> --stop` prints
+   `stopped <pid>` or `not-running`; `EVENT error stop-failed <pid>` is a failed check.
+2. When `RUN/workspaces/` lists one you created: `../impl-lead-cases.md` § Workspaces at run close
+   (it closes your workers there and deletes each workspace no role is left on).
+3. Title yourself `✓ Impl lead · <run>`, write the last line of `RUN/progress.md`, your checkpoint:
+   `done: watcher stopped; retained <ws>: <worker> …` (or `retained none`), and send it to the root
+   as a `status`. On a failed check, write and send `blocked: <check> <action>` instead, and keep
+   your title.

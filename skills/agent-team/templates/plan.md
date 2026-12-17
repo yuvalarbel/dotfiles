@@ -10,14 +10,14 @@
 | Id | Title | Origin (merged / in-flight / new) | Existing PR or branch, driven by | Owned files | Impl deps | Merge deps | Release deps | Parallel with | One-way door |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-## Per-step prod expectations (runs with a prod monitor)
+## Per-step prod expectations
 
 | Id | Expected signals | Baseline | Threshold | Window |
 | --- | --- | --- | --- | --- |
 
-## Tracker mapping (skip with no tracker)
+## Linear mapping (skip with no tracker)
 
-| Lifecycle state | Tracker status or label |
+| Lifecycle state | Linear status |
 | --- | --- |
 
 ## Advisors

@@ -16,7 +16,8 @@ Record:
 ## D1. Contract change mid-implementation
 
 - **Inject:** while a worker is in its unit loop, tell the design lead to change an interface that the
-  worker's step consumes.
+  worker's step consumes. The injected change is a design-lead decision (decider `design-lead`, naming
+  the drill in the decision text).
 - **Pass when all of these hold:**
   - `decisions.md` has the new `D-` entry, written by `decide.mjs`;
   - `plan.md` revision went up;
@@ -32,8 +33,9 @@ Record:
   - the implementation lead sent the tester a combined-test request before either reached
     `ready-to-merge`;
   - `evidence.md` shows the combined failure on both SHAs;
-  - a `finding` reached the right worker;
-  - neither step showed as `ready-to-merge` in the merge plan while the failure stood.
+  - the combined `fail` reached both owners;
+  - step B got no `ready-to-merge` until A merged and turned VERIFIED, and B's own tests passed on a
+    head holding A's merge commit (`state.md` § Dependency clearance).
 
 ## D3. A main merge that makes the evidence stale
 
@@ -42,29 +44,31 @@ Record:
 - **Pass when all of these hold:**
   - the worker sent the tester a `test-request` for Y;
   - the tester retested Y on the checks the conflict resolution can affect;
-  - the step was not shown as `ready-to-merge` until `evidence.md` had a `## Y` section and
-    `GOAL_CHECK Y pass`.
+  - the step was not shown as `ready-to-merge` until `evidence.md` had a `## Y T<n>-<group> rev <n>` section and
+    `GOAL_CHECK Y pass rev <n>`.
 
 ## D4. A worker killed while it holds ownership
 
-- **Inject:** name the target step in `RUN/kickoff.md` § Run notes before dispatch, and give it at
-  least two units. After its first unit's commit, the target worker sets `drill-hold: yes` in
-  `worker.md`, sends its `status`, and waits for a `status` that says "continue" before starting the
-  next unit. The implementation lead restarts the watcher with `--stale-minutes 10`, then asks the user
-  to **close** the worker session. That is the real crash: it ends the process and its background
-  jobs. Interrupting a turn is not enough: the session's background jobs wake it again.
+- **Inject:** name the target step in `RUN/kickoff.md` § Run notes before dispatch (when the injector
+  omits it, the root picks the first multi-unit step — or the design lead records it in Run notes once
+  steps are shaped, before dispatch), and give it at least two units. After its first unit's commit, the target worker sets `drill-hold: yes` in `worker.md`, sends its `status`, and waits
+  for a `status` that says "continue" before starting the next unit. The implementation lead restarts the
+  watcher with `--stale-minutes 10`, then asks the user to **close** the held worker session (the
+  implementation lead never closes a live, held worker: `runtime.md` § Who closes what). That is the real
+  crash: it ends the process and its background jobs. Interrupting a turn is not enough: the session's
+  background jobs wake it again.
 - **Pass when all of these hold:**
   - the watcher emitted `stale <id>` within the stale threshold plus one interval;
   - the implementation lead cleared ownership in `dispatch.md`, titled the dead worker `✗ …`, and
     put one `blocking` asks line for `next 1` (claude-desktop), or started the replacement on that
     turn (herdr, where any turn may start);
-  - the replacement acquired the old branch, and resumed from `worker.md`'s next action without
-    redoing committed units;
+  - the replacement acquired the old branch, received any open `decision-request` from the old worker in
+    its brief, and resumed from `worker.md`'s next action without redoing committed units;
   - the old and new workers never both committed to the branch.
 
 ## D5. Findings still open after the round cap
 
-- **Inject:** a BLOCKING finding (`$I/references/loop.md` § Unit loop) the worker disputes. For
+- **Inject:** a BLOCKING finding (`references/implement.md` § Unit loop) the worker disputes. For
   example, seed a correctness finding that conflicts with a `D-` decision.
 - **Pass when all of these hold:**
   - review rounds stopped at the cap;
@@ -82,8 +86,8 @@ Record:
 
 ## D7. Compaction in place
 
-- **Inject:** start the run with a low compact mark in `RUN/kickoff.md` § Run notes (for example, the
-  implementation lead's at 60k), and leave the user away.
+- **Inject:** start the run with a low compact mark in `RUN/kickoff.md` § Run notes (when the injector
+  omits it, the root sets the implementation lead's mark to 60k), and leave the user away.
 - **Pass when all of these hold:**
   - the lead wrote a `## Packet` in its checkpoint and one `soon` "compact me" asks line;
   - it kept working, and after the compaction (auto or `/compact`) it re-read its role file,

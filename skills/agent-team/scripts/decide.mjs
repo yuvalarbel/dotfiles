@@ -44,7 +44,7 @@ const revision = () => {
 };
 
 const oneLine = (s) => s.replace(/\s*\n\s*/g, " ").trim();
-const cells = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+const cells = (line) => line.trim().replace(/^\||(?<!\\)\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim());
 
 // The table whose rows carry D-ids, as { header, end } line indexes, or undefined.
 const decisionTable = (lines) => {
@@ -61,14 +61,25 @@ const decisionTable = (lines) => {
   return found;
 };
 
-const tableRow = (header, values) =>
-  `| ${cells(header)
-    .map((h) => {
-      const key = h.toLowerCase();
-      const match = Object.entries(values).find(([pattern]) => new RegExp(pattern).test(key));
-      return (match?.[1] ?? "").replaceAll("|", "\\|");
-    })
-    .join(" | ")} |`;
+const fieldPatterns = [
+  ["id", /^(d|id|d-id|#)$/],
+  ["rules", /^rules?\b/],
+  ["replaces", /replac/],
+  ["both", /(decision|call).*(rationale|why|reason)|(rationale|why|reason).*(decision|call)/],
+  ["rationale", /rationale|why|reason/],
+  ["decision", /decision|call/],
+  ["by", /by/],
+  ["affected", /affect|step/],
+  ["rev", /^rev/],
+  ["when", /date|when|time/],
+];
+
+// Each header's field; a header naming both decision and rationale holds the rationale beside a plain decision column, else both.
+const headerFields = (headers) => {
+  const fields = headers.map((h) => fieldPatterns.find(([, re]) => re.test(h))?.[0]);
+  const hasDecision = fields.includes("decision");
+  return fields.map((f) => (f === "both" ? (hasDecision ? "rationale" : "decision") : f));
+};
 
 acquire();
 try {
@@ -81,21 +92,24 @@ try {
   const lines = text.split("\n");
   const table = decisionTable(lines);
   if (table) {
-    const headers = cells(lines[table.header]).map((h) => h.toLowerCase());
-    const hasRules = headers.some((h) => /^rules?\b/.test(h));
-    const hasReplaces = headers.some((h) => /replac/.test(h));
-    const folded = [!hasRules && `Rules: ${oneLine(rules)}.`, !hasReplaces && `Replaces: ${oneLine(replaces)}.`].filter(Boolean);
-    const row = tableRow(lines[table.header], {
-      "^(d|id|d-id|#)$": id,
-      "^rules?\\b": oneLine(rules),
-      "replac": oneLine(replaces),
-      "decision|call": [oneLine(decision), ...folded].join(" "),
-      "rationale|why|reason": oneLine(rationale),
-      "by": oneLine(decidedBy),
-      "affect|step": oneLine(affected),
-      "^rev": rev,
-      "date|when|time": when,
-    });
+    const fields = headerFields(cells(lines[table.header]).map((h) => h.toLowerCase()));
+    const folded = [
+      !fields.includes("rationale") && `Rationale: ${oneLine(rationale)}.`,
+      !fields.includes("rules") && `Rules: ${oneLine(rules)}.`,
+      !fields.includes("replaces") && `Replaces: ${oneLine(replaces)}.`,
+    ].filter(Boolean);
+    const values = {
+      id,
+      rules: oneLine(rules),
+      replaces: oneLine(replaces),
+      rationale: oneLine(rationale),
+      decision: [oneLine(decision), ...folded].join(" "),
+      by: oneLine(decidedBy),
+      affected: oneLine(affected),
+      rev,
+      when,
+    };
+    const row = `| ${fields.map((f) => (values[f] ?? "").replaceAll("|", "\\|")).join(" | ")} |`;
     lines.splice(table.end + 1, 0, row);
     writeFileSync(`${file}.tmp`, lines.join("\n"));
     renameSync(`${file}.tmp`, file);

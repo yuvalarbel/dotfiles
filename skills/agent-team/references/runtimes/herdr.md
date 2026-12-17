@@ -81,7 +81,7 @@ Any turn. There are no proposal cards: a design branch is started directly. Held
    `<path>` = `<repo>/.agent-team/worktrees/<name>`, or `<name>-<n>` (the next free number) when that
    path exists:
    - a new worker: `-b <branch> <step base>`;
-   - an adopted step: `<path> <existing branch>` (fetch first), after any previous owner released it;
+   - an adopted step: `<existing branch>` (fetch first), after any previous owner released it;
    - a replacement: `--detach <step base>`; it then acquires the branch (`branch-handover.md` § Acquire);
    - the tester: `--detach HEAD` (the run base branch may not exist yet; it checks out each requested
      SHA later).
@@ -98,6 +98,35 @@ Any turn. There are no proposal cards: a design branch is started directly. Held
    to run step 4.
 4. **Kickoff**: `herdr agent prompt <name> "<background>. <kickoff prompt>"` without `--wait`, then a
    background `sleep 600` whose wake runs `runtime.md` § Start check.
+
+## Remote start
+
+For a role placed on a remote workspace ([`../placement.md`](../placement.md) § Placing a role), after
+its mirror is registered. `<label>` is `remote.sh get herdr <ws>`, which `herdr machine list --json`
+must show (otherwise `placement.md` § Placing a role, step 6); `<rrepo>` is `remote.sh get repo`.
+
+1. **Worktree and pane**: `remote.sh exec <ws> -- git -C <rrepo> fetch origin`, then one
+   `remote.sh exec <ws> -- git -C <rrepo> worktree add …` with `<path>` under
+   `<rrepo>/.agent-team/worktrees/` (the next free `<name>-<n>` when taken):
+   - a new worker: `-b <branch> <path> origin/<step base>`;
+   - an adopted step: `-B <branch> <path> origin/<branch>`;
+   - a replacement: `--detach <path> origin/<step base>`; it acquires the branch
+     (`branch-handover.md` § Acquire);
+   - the tester: `--detach <path> origin/HEAD`.
+
+   `git -C <path> rev-parse HEAD` there must match that ref. Then `herdr --machine <label> workspace
+   create --cwd <path> --label "<title>" --no-focus`; record `.result.workspace.workspace_id` and its
+   root pane id, and pass the workspace id in the kickoff (the role's own **title** renames it).
+2. **Agent and kickoff**: § The start steps 3 and 4, each `herdr` command with `--machine <label>`,
+   with the remote prompt of `../placement.md` § Placing a role, step 6.
+3. **Every later herdr command** you run for that role carries `--machine <label>`: **list**,
+   **read**, **link** (`herdr --machine <label> agent focus <name>`), **title** (`herdr --machine
+   <label> workspace rename <workspace id> "<title>"`); **close**, for any reason, is `placement.md` §
+   The RUN mirror, Fence and close, which also unregisters its mirror. The role's own **self** and **title** (`herdr workspace
+   rename <its workspace id>`) run on its machine, without `--machine`.
+4. **Messages** to it: write the inbox file, then `mirror.sh <RUN> sync`, which delivers it and wakes
+   the role once it is idle or done (`placement.md` § The RUN mirror), in place of § Messages step 2. While **list** shows it
+   `blocked`, add that step's asks line, with `herdr --machine <label> agent focus <name>`.
 
 ## Pitfalls
 

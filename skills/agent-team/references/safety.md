@@ -12,5 +12,5 @@ the team. The launch check reads it there. To test the rule once by hand,
 `gh pr merge 999999999 --repo <owner>/<repo>` in a bypass session must be denied.
 
 Everything else rests on the roles' scopes:
-- the tester, and the monitor when the run has one, read prod only;
+- the monitor and the tester read prod only;
 - any remediation is the user's call.

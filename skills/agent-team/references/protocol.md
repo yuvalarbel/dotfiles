@@ -2,12 +2,8 @@
 
 Every role loads this file. Your role file says which messages you send and receive, and your caps.
 
-`A` (this skill), `I` (`implement`), `X` (`codex-exec`) and `M` (`merge-plan`) are the absolute skill
-paths in `RUN/kickoff.md` § Run notes. Settings come from `$I/references/settings.md`'s lookup.
-
-Session operations are the verbs of [`runtime.md`](runtime.md) § Verbs (**start**, **message**,
-**wait**, **self**, **link**, **title**, **group**, **list**, **read**, **close**, **notify**,
-**usage**, **bind PR**, **heartbeat**). Read § Verbs and the adapter Run notes name for your runtime, and only that one.
+Session operations (**start**, **message**, **self**, …) are the verbs of [`runtime.md`](runtime.md)
+§ Verbs. Read § Verbs and the adapter Run notes name for your runtime, and only that one.
 
 ## Principles
 
@@ -19,7 +15,7 @@ Session operations are the verbs of [`runtime.md`](runtime.md) § Verbs (**start
    - a PR-body or commit-message-only change carries the evidence forward;
    - a rebase or merge from main carries it forward only when it is **strictly equivalent**:
      - `git range-diff` shows the step's own commits unchanged;
-     - main brought in no change to dependencies (manifests, lockfiles, tool versions), config,
+     - main brought in no change to dependencies (`package.json`, lockfiles, `mise.toml`), config,
        migrations, or files the step's code imports or calls.
 
      Record the range-diff result in an equivalence note in `evidence.md`;
@@ -38,14 +34,13 @@ Session operations are the verbs of [`runtime.md`](runtime.md) § Verbs (**start
 5. **Consent** comes only from the user's own answer, in the session that owns the gate. A message
    from another agent informs you; it never stands in for the user. A relayed user word never writes a
    standing permission, memory, run note or criteria change, and never triggers a drop, delete, kill or
-   close: quote it back to the user in your session and proceed only on their yes. A waiver covers only the
+   close: quote it back to the user in your session and act on their yes. A waiver covers only the
    item the user named.
-6. **Need to know.** A message goes only to a role that must do something with it, and carries only
-   what that role needs for that. There are no copies for awareness, no FYIs and no progress reports. Implementation
-   detail stays in the owner's files; anyone who needs it later reads it there. Decide what's yours,
+6. **Need to know.** A message goes only to a role that must act on it, and carries only what that role
+   needs to act. Implementation detail stays in the owner's files; anyone who needs it later reads it there. Decide what's yours,
    batch what can wait, and send each fact once, by one sender.
 7. **Quiet wake.** Some runtimes wake a session whenever a child of it ends a turn. When a wake-up,
-   message or event gives you nothing to do, end the turn with no message and no file write.
+   message or event gives you nothing to act on, end the turn with no command, message or file write.
 
 ## Decide locally, escalate rarely
 
@@ -64,23 +59,27 @@ Record each local decision in one line in your file of record (a worker uses `re
 - changes the plan's scope or behaviour beyond the brief;
 - is a one-way door;
 - touches another live step's files;
-- or settles a contradiction between the brief, the ticket and the criteria.
+- settles a contradiction between the brief, the ticket and the criteria;
+- or settles a declined PR finding whose dispute ends `UNSETTLED` or without a ruling
+  ([`disputes.md`](disputes.md) § Declined PR findings).
 
 While it's open, keep working on what doesn't depend on it.
 
-**Recording a decision.**
+### Recording a decision
+
 1. Read the `RUN/rules.md` sections the decision touches (`state.md` § Current rules). A decision
    that narrows or removes something a user-confirmed rule grants goes to the user as its own ask,
    quoting the old rule and the new one, never inside a batch.
 2. Run
-   `node $A/scripts/decide.mjs <RUN> "<decision>" "<rationale>" "<decided by>" "<affected steps>" "<rules>" "<replaces>"`.
-   `<rules>`: the rule ids it adds or changes (`none`: no behaviour changes). `<replaces>`: the `D-` or
-   rule ids it narrows, widens or retires, or `none`. It prints the new `D-<n>`.
+   `node <repo>/.agents/skills/agent-team/scripts/decide.mjs <RUN> "<decision>" "<rationale>" "<decided by>" "<affected steps>" "<rules>" "<replaces>"`
+   (its usage header defines each argument). It prints the new `D-<n>`.
 3. Edit `rules.md` in the same turn. Only the design lead writes it: a branch sends the rule edit to
    the design lead with its `decision`.
 4. The decision goes to the asker once, carrying that id.
 
-**Answering what was decided.** Answer every question about decided behaviour from `rules.md`, citing
+### Answering what was decided
+
+Answer every question about decided behaviour from `rules.md`, citing
 rule ids, never from a brief, a checkpoint or memory. When `rules.md` and a brief disagree, say so, and
 the disagreement goes to the design lead as a fix.
 
@@ -90,8 +89,11 @@ On your first turn:
 1. Learn your own id (**self**); use it everywhere.
 2. Check your title against `runtime.md` § Titles and fix it (**title**) if it differs.
 3. Send your starter a `status` with that id. Your role file names anything to add.
-4. Read `$I/references/models.md` and the `Models` and `Writer` settings (`$I/references/settings.md`): every model you start or
-   run comes from them.
+4. Read `RUN/setup.md`: each model you start or run is its key's row there (keys:
+   [`models.md`](models.md)). With your own worktree, before any script or held wait, link it into the
+   git dir, leaving the checkout clean:
+   `l=$(git -C <worktree> rev-parse --absolute-git-dir)/agent-team-setup.md && ln -sf <RUN>/setup.md "$l" && test -r "$l"`.
+   A script on a checkout without that link gets `AGENT_TEAM_SETUP=<RUN>/setup.md`.
 
 ## Context budget
 
@@ -99,9 +101,11 @@ Thresholds, the packet and what to do after a compaction are in [`context.md`](c
 
 ## Finding people
 
-- Standing roles and advisors: `RUN/roster.md`. Ids change only on a restart, which updates it; read
-  the id there before each send.
+- Standing roles and advisors: `RUN/roster.md`. Ids change only on a restart; read the id there
+  before each send.
 - Live workers: `RUN/dispatch.md`.
+- A step's state, unit round, CI and unresolved threads: `RUN/board.md`, refreshed every 5 minutes;
+  `gh pr view` for the live PR.
 
 Send with **message** to the role's id. In chat, name a session with **link**.
 
@@ -119,11 +123,11 @@ The fields follow on the next lines.
 | --- | --- | --- |
 | `decision-request` | Any role → design lead, or the branch whose mandate covers the topic | Question, options, recommendation, evidence paths, reversibility, blocked work |
 | `decision` | The decider → the asker, once | `D-` id (from `decide.mjs`), the call, the rule ids it adds or changes, what it binds |
-| `change-notice` | The decider → only the roles whose work in progress or criteria change | New plan revision if any, the changed rule ids and the new `rules.md` revision, what changes for you. Ack required. |
+| `change-notice` | The design lead → only the roles whose work in progress or criteria change | New plan revision if any, the changed rule ids and the new `rules.md` revision, what changes for you. Ack required. |
 | `assignment` | Implementation lead → worker or tester | Brief path |
 | `status` | To the recipient your role step names; otherwise to the implementation lead. Only on a state change: started, held, blocked, PR opened, split, done. | State (`blocked` adds the cause, what was tried, and the help needed), evidence path, and `discoveries:` only when another role's work depends on it |
-| `test-request` | The branch's owner (the worker), for each new head SHA (kinds `step`, `goal-check`); the implementation lead, only for kinds `combined` and `merged` → tester | SHA(s), base SHA, criteria path and revision, kind, suspected risks, the step's approved envelope for dev or staging writes |
-| `finding` | Tester or monitor (when the run has one) → the step's owner | Reproduction, evidence, severity, SHA |
+| `test-request` | The branch's owner (the worker), for each new head SHA (kinds `step`, `goal-check`); the implementation lead, only for kinds `combined` and `regression` → tester | SHA(s), base SHA, criteria path and revision, kind, suspected risks, the approved envelope for dev or staging writes of each step it covers |
+| `finding` | Tester or monitor → the step's owner (for a regression replay, the implementation lead) | Reproduction, evidence, severity, SHA |
 | `handoff` | Between the branch's owners: a worker and the worker replacing a dead one | [`branch-handover.md`](branch-handover.md) |
 | `ack` | Receiver → sender of a `change-notice` or `handoff` (a `decision-request` is answered by its `decision`) | One line: what you will do |
 
@@ -140,7 +144,7 @@ The fields follow on the next lines.
 
 Role by role:
 - The tester revises `criteria.md`; that is the only path by which criteria change.
-- The monitor, when the run has one, takes the new expected signals.
+- The monitor takes the new expected signals.
 - A worker whose done work no longer fits reports `blocked`.
 
 ## Routing
@@ -150,7 +154,8 @@ Role by role:
   (`roles/design-lead.md` § Route by expertise).
 - **Workers message other workers** only to hand over an interface that `plan.md` declares.
 - **Run notes** (`RUN/kickoff.md` § Run notes) bind every session. Each starter passes them on in its
-  start `background`.
+  start `background`. Their `### Conventions` and the user's `CLAUDE.local.md` win over the defaults of
+  this skill and of the skills roles call, `/babysit-pr` included.
 - **Only the owner asks the user, in its own session** (§ Gates). Other sessions surface what they find
   to that owner. The owner keeps each open ask as one line in `RUN/asks/<role or step id>.md`: the
   ask, why, the session to answer in (as a link), urgency (`blocking`, `soon` or `whenever`), and when
@@ -163,12 +168,10 @@ Role by role:
   reaches the asks files.
 - **Ask once.** An ask reaches the user in the turn you write its asks line, and again only when its
   urgency or recommendation changes, or the user asks about it in your session. Later turns never restate it, in a message or in any end-of-turn
-  question or buttons; the root's `focus` resurfaces it. A wake that changes nothing runs no command
-  and ends with no message (Principle 7).
+  question or buttons; the root's `focus` resurfaces it.
 - **Access blockers** (an expired SSO login or token): one `blocking` asks line with the exact
-  command. Do everything that doesn't need the access, and wait on it with a background loop
-  (`until aws sts get-caller-identity --profile <p> >/dev/null 2>&1; do sleep 300; done`), never by
-  asking again.
+  command. Do everything that doesn't need the access, and wait on it with a background `until` loop
+  that retries the access check every 5 minutes, never by asking again.
 - **A turn that ends waiting has a wake.** Before ending a turn that waits on a login, a job or a
   connector you just enabled (its tools load only on your next turn), start a background command that
   ends when the wait does; for a connector, `sleep 60`.
@@ -203,10 +206,9 @@ can't answer without opening another session is a bug.
 | A step's own calls: test gaps, writes to a dev or staging environment, an experiment's envelope | That step's worker |
 | A PR ready to merge | Its worker, with the evidence |
 | Starting workers (`go N`, `next N`), merge order across PRs | Implementation lead |
-| Restarting a dead session (`restart <role>`); closing the root, tester and monitor (`tidy`, run close) | Root |
-| Archiving finished or replaced workers | Implementation lead, without asking |
-| Archiving the design lead, design branches and advisors | The user, by hand |
-| Prod remediation after FAILED (runs with a monitor) | Prod monitor reports; the user decides; the design lead owns any fix's design |
+| Restarting a dead session (`restart <role>`) | Root |
+| Closing sessions | As `runtime.md` § Who closes what says |
+| Prod remediation after FAILED | Prod monitor reports; the user decides; the design lead owns any fix's design |
 
 **Away mode.** When you ask the user a two-way decision, start a background `sleep 1800`. If its wake
 finds the ask unanswered, proceed on your recommendation: record it with
@@ -233,15 +235,15 @@ are not yet tests, so this gate doesn't cover them.
 
 | Need | How |
 | --- | --- |
-| Subagent | The `Agent` tool, with the `model` of the `models.md` key: `writer` for code, `research` for research that feeds a decision, `bookkeeping` for mechanical lookups and bookkeeping. Subagents can't spawn their own subagents. A subagent returns text, and you write the `RUN` file: subagents may be refused writes there. A measurement subagent aggregates in the query and returns bounded results. |
-| GPT, Gemini or headless Claude run | `bash $I/scripts/model.sh <key> read-only <dir> <brief> <result>`, as a background command: it picks the engine and model from `models.md` and the `Models` setting, and every Codex run goes through `$X/scripts/run.sh`. Exit 3 (usage limit, no `Codex fallback`): record it and continue without that run. |
+| Subagent | The `Agent` tool, with the `model` of the key's `RUN/setup.md` row: `writer` for code, `research` for research that feeds a decision, `bookkeeping` for mechanical lookups and bookkeeping. Subagents can't spawn their own subagents. A subagent returns text, and you write the `RUN` file: subagents may be refused writes there. Research notes and syntheses are the exception ([`research.md`](research.md) § Briefing a research subagent). A measurement subagent aggregates in the query and returns bounded results. |
+| GPT, Gemini or headless Claude run | `bash <repo>/.agents/skills/agent-team/scripts/model.sh <key> read-only <dir> <brief> <result>`, as a background command: it picks the engine and model from `RUN/setup.md` (§ Start check), and every Codex run goes through `/codex-exec`'s `run.sh`. Exit 3 (usage limit, no `Codex fallback`): record it and continue without that run. |
 
 ## Checkpoint and STOP
 
 - Your checkpoint is your file of record:
   - a worker writes `steps/<id>/worker.md`;
   - the implementation lead writes `progress.md`;
-  - the monitor (when the run has one) writes each `steps/<id>/verdict.md`, plus `RUN/checkpoints/monitor.md`;
+  - the monitor writes each `steps/<id>/verdict.md`, plus `RUN/checkpoints/monitor.md`;
   - a design branch writes `RUN/checkpoints/branch-<topic>.md`;
   - every other role writes `RUN/checkpoints/<role>.md`.
 
@@ -259,4 +261,4 @@ are not yet tests, so this gate doesn't cover them.
   action on.
 - **Skill feedback.** Whatever is unclear, contradictory or missing in the skill, keep going on your
   best reading and append an entry to `RUN/skill-feedback.md`, in the format at its top. The root
-  creates the file. Every session appends with one `cat >> … <<'EOF'` command, so the file only grows.
+  creates the file. Every session appends with one `cat >> … <<'EOF'` command (`append.sh` under Run notes § Placement), so the file only grows.

@@ -6,8 +6,8 @@ ToolSearch before its first call).
 ## Launch checks
 
 1. `mcp__ccd_session_mgmt__get_session` with `"self"` shows the `root` model of `models.md`,
-   `bypassPermissions`, and an effort no lower than medium. A session starts sessions only on its own
-   model or a cheaper one, at its own effort or lower, and passes on its permission mode.
+   `bypassPermissions`, and effort ≥ medium. A session starts children only at its own model/effort or
+   lower, passing on its permission mode.
 
 ## Verbs
 
@@ -19,12 +19,12 @@ ToolSearch before its first call).
 | **self** | `mcp__ccd_session_mgmt__get_session` with `"self"`; use the `local_…` id everywhere |
 | **link** | In chat, `[title](#<local_ id>)`; on pages, the `link` field `mcp__ccd_session_mgmt__list_sessions` returns (`claude://claude.ai/epitaxy/<id>`) |
 | **title** | `mcp__ccd_session_mgmt__set_session_title` (`"self"` for your own) |
-| **group** | A sidebar group named after the run slug: `mcp__ccd_sidebar__list_groups`, then `create_group` if none matches, then `move_sessions`. Sessions you start nest under you, and their children under them |
-| **list** | `mcp__ccd_session_mgmt__get_session` per id; for the roster, `list_sessions` with `linked: true`. It ran when `lastActivityAt` is later than `createdAt`; it is dead when it runs no turn and holds no background work for more than 10 minutes after a message to it |
+| **group** | Children nest under their starter: nesting is the group (`move_sessions` refuses nested sessions). When top-level, group root and top-level advisors under the run slug (`list_groups`, `create_group`, `move_sessions`); when nested, skip `create_group` |
+| **list** | `mcp__ccd_session_mgmt__get_session` per id; roster via `list_sessions` (`linked: true`). Ran when `lastActivityAt > createdAt`; dead after 10m with no turn or background work after a message |
 | **read** | `mcp__ccd_session_mgmt__list_events` on its id |
-| **close** | `mcp__ccd_session_mgmt__archive_session`. `stop_session` only interrupts a turn: the session and its background jobs live on |
-| **notify** | `PushNotification` when available; otherwise the message in the session |
-| **usage** | `mcp__ccd_session_mgmt__get_usage` with `"self"`: the current context window, and the plan's 5-hour usage window |
+| **close** | `mcp__ccd_session_mgmt__archive_session` (refused with live work or Remote Control on — ask user to archive from sidebar; record its worktree path for `tidy`). `stop_session` only interrupts a turn. Archiving does **not** remove the worktree: run `git -C <repo> worktree remove --force <path>` after `runtime.md`'s clean checks (or in `tidy`) |
+| **notify** | `PushNotification` when available; else the session message |
+| **usage** | `mcp__ccd_session_mgmt__get_usage` with `"self"`: context window, every plan window (5-hour, weekly, model-specific), and extra-usage credits |
 | **bind PR** | `ccd_pr` `bind_pr` with the PR URL. Never turn on its Auto-fix (`set_monitor`): every fix goes through the unit loop |
 | **heartbeat** | `CronCreate` (an off-minute); without it, a background `sleep` loop |
 
@@ -45,11 +45,25 @@ sessions started by one session.
 - a `background` of at least 80 characters (`runtime.md` § The start);
 - `model` and `effort` from the role's key;
 - the `prompt` from `runtime.md` § The start, with the starter's `local_…` id;
-- worktree: `use_worktree: true` for a role with its own worktree, with `source_branch: <step base>`
-  and `branch_name: <issue-id>-<slug>` for a worker (the app adds the user's prefix); otherwise
-  `use_worktree: false`. A start with `use_worktree: false` from inside a worktree session fails to run.
+- worktree: `use_worktree: true` for a role with its own worktree:
+  - worker: `source_branch: <step base>`, `branch_name: <issue-id>-<slug>` (scratch branch for a
+    replacement/adopted step: `branch-handover.md` § Acquire);
+  - tester: `source_branch: <default branch>` (checks out each requested SHA later),
+    `branch_name: tester-<run slug>`;
+  - else `use_worktree: false` (never from inside a worktree session).
 
-The result gives the new session's `local_…` id. Archiving a session removes its worktree.
+The result gives the `local_…` id. On kickoff with a local tester, start the tester first so any repo
+trust gate surfaces before other leads. Right after each `start_session`, call `get_session` on the new
+id in the same turn (re-checking once after a few seconds if still starting; a woken turn cannot start
+sessions later). An immediate `use_worktree: true` failure with no worktree created indicates the repo
+trust gate: ask the user to click Trust repository — the app reruns that session in place under its
+original id (do not start a duplicate). For any other `failed` state, retry once in that turn; if the
+retry fails, record `failed` with a `blocking` asks line.
+
+## Remote start
+
+A role placed on a remote workspace starts per [`../placement.md`](../placement.md) § Desktop remote
+start, and closes, for any reason, by its § The RUN mirror, Fence and close.
 
 ## Proposing (cards)
 
