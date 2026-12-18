@@ -31,8 +31,9 @@ instruction file (`AGENTS.md`, or `CLAUDE.md` where there is no `AGENTS.md`), un
 - **Codex fallback**: `<codex exec args>` — retried once when Codex hits the ChatGPT plan's usage
   limit (e.g. `--profile <profile> -m <model>`); default: none.
 - **Writer**: `opus` (default) or `neon` — who writes code in `/agent-team`.
-- **Runtime**: `claude-desktop` or `herdr` — where `/agent-team` starts its sessions; default:
-  the desktop app when its session tools are available, else `herdr` when `HERDR_ENV=1`.
+- **Runtime**: `claude-desktop`, `herdr` or `t3-code` — where `/agent-team` starts its sessions;
+  default: `t3-code` when T3 MCP tools are available, else `claude-desktop` when its session tools are
+  available, else `herdr` when `HERDR_ENV=1`.
 - **Models**: `<key>=<model>[:<effort>], …` — overrides of `/agent-team`'s model table
   (its `references/models.md`); default: none.
 - **Setup**: `saved` (default) or `ask` — whether `/agent-team` reuses the last run's setup or asks

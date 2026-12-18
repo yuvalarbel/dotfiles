@@ -39,6 +39,11 @@ apply.
 `model.sh` routes `gpt-*` models to `<repo>/.agents/skills/codex-exec/scripts/run.sh`; exit 3 means the ChatGPT plan's
 usage limit with no `Codex fallback`: record it in your log and continue without that run.
 
+**Multi-provider sessions (`t3-code`):** `session` keys default to Claude above, and on `t3-code` may
+target any provider/model/effort `orchestrator_capabilities` offers (e.g. Antigravity `gemini-4-neon`
+with `thought_level`, Codex `gpt-6.3-astra`/`gpt-6.2-sol` with `reasoningEffort`, Claude
+`claude-opus-5-5` with `effort`), via `RUN/setup.md` or `Models`.
+
 ## Engines
 
 The model id picks the engine; `scripts/lib.sh` (`run_model <key> …`) applies it for every script:

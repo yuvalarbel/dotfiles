@@ -10,16 +10,17 @@ implementation lead.
 
 The root picks the runtime once, at launch, during [setup](setup.md), and writes it to Run notes:
 
-1. the setup's `Runtime` wins, then the `Runtime` setting (`claude-desktop` | `herdr`);
-2. else the Claude desktop app's session tools are available (`mcp__ccd_session__start_session`; it
-   may be deferred: look it up with ToolSearch) → `claude-desktop`;
-3. else `HERDR_ENV=1` in the environment → `herdr`;
-4. else stop: agent-team needs one of them. Tell the user `/agent-team solo` runs one task in any Claude Code.
+1. the setup's `Runtime` wins, then the `Runtime` setting (`claude-desktop` | `herdr` | `t3-code`);
+2. else T3 Code MCP tools are available (`orchestrator_capabilities`, `t3_thread_launch`, or `delegate_task`) → `t3-code`;
+3. else Claude desktop session tools are available (`mcp__ccd_session__start_session`; check ToolSearch if deferred) → `claude-desktop`;
+4. else `HERDR_ENV=1` in the environment → `herdr`;
+5. else stop: agent-team needs one of them. Tell the user `/agent-team solo` runs one task in any Claude Code.
 
 | Runtime | Adapter |
 | --- | --- |
 | `claude-desktop` | [`runtimes/claude-desktop.md`](runtimes/claude-desktop.md) |
 | `herdr` | [`runtimes/herdr.md`](runtimes/herdr.md) |
+| `t3-code` | [`runtimes/t3-code.md`](runtimes/t3-code.md) |
 
 ## Verbs
 
@@ -118,11 +119,11 @@ Start check).
 
 ## Who records what
 
-| Starter | Records in |
+| Starter | Records in (id + verbatim **link** where the runtime gives one) |
 | --- | --- |
-| Root | Sends the leads' ids to the design lead (`roster.md`) |
+| Root | Sends leads' ids/links to the design lead (`roster.md`) |
 | Design lead | `roster.md`, for itself and its branches |
-| Implementation lead | `dispatch.md`: worker id, slot, branch, worktree, base SHA (`git merge-base HEAD <run base branch>`, from the worker's first status) |
+| Implementation lead | `dispatch.md`: worker id/link, slot, branch, worktree, base SHA (`git merge-base HEAD <run base branch>`, from first status) |
 
 ## Ending a session
 

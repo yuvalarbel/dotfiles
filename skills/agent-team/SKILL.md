@@ -10,14 +10,15 @@ argument-hint: <goal and plan source; optional sources: sessions, artifacts, Lin
 **`solo`**: when `$ARGUMENTS` starts with the word `solo`, start no team: run
 [`references/solo.md`](references/solo.md) on the rest, in this session, and skip everything below.
 
-Otherwise the team needs a runtime that can start sessions, the Claude desktop app or herdr
+Otherwise the team needs a session runtime — Claude desktop app, herdr, or T3 Code
 ([`references/runtime.md`](references/runtime.md) § Selection); the skill names operations (start,
-message, wait, title, group, close…) and the runtime's adapter says how. Without either, tell the
-user `/agent-team solo` runs one task in any Claude Code, and stop.
+message, wait, title, group, close…) and the adapter says how. Without one, tell the user
+`/agent-team solo` runs one task in any Claude Code, and stop.
 
-You are the **run root**: the session the user launched. You set the team up, then act as the user's
-front desk for the run. The design lead owns design decisions. **Goal of the run:** every
-step of the plan is VERIFIED in prod, or blocked on the user.
+You are the **run root**: the session the user launched (optional on `t3-code`, where leads can run
+directly in one sidebar group: `runtimes/t3-code.md` § Optional root). You set the team up, then act as
+front desk. The design lead owns design decisions. **Goal:** every step is VERIFIED in prod, or blocked
+on the user.
 
 ## The team
 
@@ -57,13 +58,12 @@ dry-run" is not the flag). Carry them into `kickoff.md`.
 
 ## Prerequisites
 
-- **A session runtime**: Claude's desktop app (Code tab) or Claude Code inside herdr, picked at setup.
-- **Shared skills the roles call**, installed under `.agents/skills/`: `/codex-exec`, `/agy-exec`,
-  `/improve-changes`, `/prove-it`, `/create-pr`, `/babysit-pr`, `/deslop`, `/merge-plan`,
-  `/linear-workflow`, `/create-artifact`. Optional, each with the fallback its file gives:
-  `/gh-stack` (third-party) for stacked layers, a tracker, a `/prove-it` environment. The repo's own
-  skills join where a role names them (e2e, workflow triggers, prod reads, a prod verify
-  procedure); a role whose skill the repo lacks uses the generic path its file gives.
+- **A session runtime**: Claude desktop app (Code tab), Claude Code in herdr, or T3 Code, picked at setup.
+- **Shared skills roles call**, under `.agents/skills/`: `/codex-exec`, `/agy-exec`, `/improve-changes`,
+  `/prove-it`, `/create-pr`, `/babysit-pr`, `/deslop`, `/merge-plan`, `/linear-workflow`,
+  `/create-artifact`. Optional (each with a fallback): `/gh-stack`, a tracker, a `/prove-it` env.
+  Repo-specific skills join where named (e2e, workflow triggers, prod reads/verify); otherwise roles use
+  their generic path.
 - **Repo settings**: `## Skill settings` in the repo's `AGENTS.md`, each key in
   [`references/repo-settings.md`](references/repo-settings.md).
 - **Your conventions**, copied at kickoff into Run notes § Conventions: the rules from your
@@ -78,9 +78,10 @@ Run these before anything else. Stop and tell the user the fix when any check fa
    path, which means this session runs in the repo's main checkout. If they differ, you are in a
    worktree, whose removal would take the leads' folder and the run folder with it: tell the user to
    relaunch from the main checkout.
-1. **Merge gate.** `permissions.deny` in `${CLAUDE_CONFIG_DIR:-~/.claude}/settings.json` holds `Bash(gh pr merge:*)`
-   ([`references/safety.md`](references/safety.md)). Without it, tell the user and continue only on
-   their yes.
+1. **Merge gate.** For Claude sessions, `permissions.deny` in `${CLAUDE_CONFIG_DIR:-~/.claude}/settings.json`
+   holds `Bash(gh pr merge:*)` ([`references/safety.md`](references/safety.md)); without it, tell the
+   user and continue only on their yes. Non-Claude sessions on `t3-code` skip this file check
+   (`runtimes/t3-code.md` § Launch checks).
 2. **Tools and verify.** `gh auth status` succeeds. Missing optional engines (`codex`, `agy`, `claude`
    failing `--version`) fall back (`references/models.md` § Engines), noted in Run notes; without all
    three, reviews run as `opus` subagents (`NEEDS_SUBAGENT`). When the repo sets `Verify`

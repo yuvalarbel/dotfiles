@@ -53,11 +53,13 @@ A shift skips an effort the repo's `Models` pins (`key=model:effort`), a `—`, 
 
 Each change below is one line under `RUN/setup.md` § Notes.
 
-- **Values**: each key is a `models.md` key, listed once; `root` is this session and takes no edit. A
-  `session` key takes a `claude-*` model and an effort of `low`, `medium`, `high`, `xhigh` or `max`; a
-  `subagent` key takes `opus`, `sonnet` or `haiku` and no effort; a `model.sh` key takes a `gpt-*` or
-  `claude-*` id with one of those efforts (a missing or `—` effort becomes `high`, as `scripts/lib.sh`
-  does), or a `gemini-*` id with `—`. `Writer` is `opus` or `neon`. An invalid value keeps its default.
+- **Values**: each key is a `models.md` key, listed once; `root` is this session and takes no edit. On
+  `claude-desktop`/`herdr`, a `session` key takes a `claude-*` model and effort (`low`, `medium`, `high`,
+  `xhigh`, `max`); on `t3-code`, it may take any provider/model/effort `orchestrator_capabilities` offers
+  (e.g. `gemini-*` + `thought_level`, `gpt-*` + `reasoningEffort`, `claude-*` + `effort`). A `subagent`
+  key takes `opus`, `sonnet` or `haiku` (no effort); a `model.sh` key takes `gpt-*` or `claude-*` with
+  effort (missing/`—` → `high`), or `gemini-*` with `—`. `Writer` is `opus` or `neon`. Invalid values
+  keep defaults.
 - **Adapter**: run the runtime adapter's launch checks; a failure stops the launch like any launch
   check. On `claude-desktop` they hold this session to the `root` model, `bypassPermissions` and an
   effort floor.
@@ -84,7 +86,7 @@ preset: <preset> · source: <asked | saved | custom>
 
 ## Skill settings
 
-- **Runtime**: `<claude-desktop | herdr>`
+- **Runtime**: `<claude-desktop | herdr | t3-code>`
 - **Writer**: `<opus | neon>`
 - **Placement**: `<in the Placement setting's format>`
 - **Remote workspaces**: `<the repo's value, when Placement lets a role run remote>`

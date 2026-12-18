@@ -235,8 +235,8 @@ are not yet tests, so this gate doesn't cover them.
 
 | Need | How |
 | --- | --- |
-| Subagent | The `Agent` tool, with the `model` of the key's `RUN/setup.md` row: `writer` for code, `research` for research that feeds a decision, `bookkeeping` for mechanical lookups and bookkeeping. Subagents can't spawn their own subagents. A subagent returns text, and you write the `RUN` file: subagents may be refused writes there. Research notes and syntheses are the exception ([`research.md`](research.md) § Briefing a research subagent). A measurement subagent aggregates in the query and returns bounded results. |
-| GPT, Gemini or headless Claude run | `bash <repo>/.agents/skills/agent-team/scripts/model.sh <key> read-only <dir> <brief> <result>`, as a background command: it picks the engine and model from `RUN/setup.md` (§ Start check), and every Codex run goes through `/codex-exec`'s `run.sh`. Exit 3 (usage limit, no `Codex fallback`): record it and continue without that run. |
+| Subagent | Native subagent tool (`Agent` in Claude Code) with the key's `RUN/setup.md` model (`writer`, `research`, `bookkeeping`), or `delegate_task` on `t3-code` (`runtimes/t3-code.md` § The start). Subagents return text and you write `RUN` files (except research notes/syntheses: [`research.md`](research.md) § Briefing a research subagent). Measurement subagents aggregate in-query and return bounded results. |
+| Cross-family run (GPT, Gemini, headless Claude) | `bash <repo>/.agents/skills/agent-team/scripts/model.sh <key> read-only <dir> <brief> <result>` in the background (Codex via `/codex-exec`'s `run.sh`; exit 3 = usage limit with no fallback: log and continue), or `delegate_task` on `t3-code` with the target provider/model/options. |
 
 ## Checkpoint and STOP
 
