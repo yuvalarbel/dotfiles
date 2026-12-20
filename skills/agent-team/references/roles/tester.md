@@ -74,26 +74,32 @@ scenario group, `<group>: <environment> <staging folder> <queued|running <runner
    those runs and recompute step 9 with new `## <SHA> worker` results. On a new SHA, apply `protocol.md`
    Principle 2 against the last tested SHA: equivalence note, or targeted retest of affected checks.
    Lower and top stack layers both queued: `../test-envs.md` § Stack top.
-2. **Group.** List needed setup groups (targeted retest: only diff-affected ones), using non-provisional
-   rows only when provisional rows exist. Give each a **staging folder** outside `RUN` and worktrees,
-   `${TMPDIR:-/tmp}/agent-team/<run>/T<n>-<group>/`, with `scenarios.md`: each case's id, criterion id,
-   setup, steps, pass condition.
-3. **Environment.** One local worktree per group (with `Remote workspaces`: `../test-envs.md` § Kind).
-   Add a `RUN/envs.md` row (`| Name | Kind | Path | Step | Group | SHA | Lease | Size | Stop by | State |`;
-   Name `<run>-t-<step>-<group>-<n>`, Kind `local`, Path `<tmp>`, Size/Stop by `-`, State `creating`),
-   run `git worktree add --detach <tmp> <SHA>`, and link setup (`../protocol.md` § Start check, step 4).
-   Once `git -C <tmp> rev-parse HEAD` matches `<SHA>`, set `ready`, then Lease `T<n>`, State `leased`.
+2. **Group & attack plan.** List needed setup groups (targeted retest: diff-affected only), using
+   non-provisional rows only when provisional rows exist. Give each a **staging folder** outside `RUN`
+   and worktrees, `${TMPDIR:-/tmp}/agent-team/<run>/T<n>-<group>/`, with `scenarios.md`: criterion cases
+   plus multi-angle **adversarial cases** (`ADV-<n>`) attacking the diff from different directions (edge
+   inputs, failure/retry paths, concurrency, permissions, regressions), each with setup, steps, pass
+   condition.
+3. **Environment.** When the repo sets `Remote workspaces` (outside `dry-run`), default to remote
+   workspace e2e execution per `../test-envs.md` § Kind (even if `Placement` omitted `tester=remote`).
+   Otherwise use one local worktree per group: add a `RUN/envs.md` row (`| Name | Kind | Path | Step |
+   Group | SHA | Lease | Size | Stop by | State |`; Name `<run>-t-<step>-<group>-<n>`, Kind `local`,
+   Path `<tmp>`, Size/Stop by `-`, State `creating`), run `git worktree add --detach <tmp> <SHA>`, link
+   setup (`../protocol.md` § Start check, step 4); once `git -C <tmp> rev-parse HEAD` matches `<SHA>`,
+   set `ready`, then Lease `T<n>`, State `leased`.
 4. **Head check,** before long runs and before step 7 (never on `regression`): compare each SHA with its
    branch head (`git ls-remote origin refs/heads/<branch>` once pushed, else `git rev-parse <branch>`,
    always local in `dry-run`). Moved head → `superseded by <SHA>`; deleted branch →
    `superseded (branch gone)` unless its PR merged (compare `gh pr view --json headRefOid`). Retry failed
    lookups.
-5. **Run.** One runner per group, in the foreground when it is the only one, else in the background,
-   each return waking you. In `dry-run`, follow `../outside-effects.md` § Dry-run. Its brief: the worktree and
-   the SHA, the scenarios file, the step's `criteria.md` and `brief.md`, the requester's suspected
-   risks, the request's envelope for dev or staging writes, the staging folder (the only place it
-   writes), and [`../test-envs.md`](../test-envs.md) § Runner brief, which it follows: the SHA guard,
-   the tools, adversarial cases, the verdicts, its `results.md` and its reply.
+5. **Run & `/prove-it`.** One runner per group (foreground if alone, else background). In `dry-run`,
+   follow `../outside-effects.md` § Dry-run. Brief: worktree, SHA, `scenarios.md`, `criteria.md`,
+   `brief.md`, suspected risks, write envelope, staging folder (its only write target), and
+   [`../test-envs.md`](../test-envs.md) § Runner brief (SHA guard, tools, `ADV-<n>`, verdicts,
+   `results.md`, reply). When the repo has `.agents/skills/prove-it/SKILL.md` (outside `dry-run`), run
+   `/prove-it` (evidence only, never § Publish) in the group's environment into `prove-it.md` in the
+   staging folder; skipping it requires an explicit `UNPROVEN <SHA>` reason in `evidence.md` (step 7) —
+   `pr-gate.sh` blocks the PR without one.
 6. **Verify** the staging folder: `results.md` names the expected SHA, gives every case in
    `scenarios.md` a verdict, and every artifact file it cites exists. A line whose observed SHA differs
    from the expected one, or reads `unknown`, is `NOT_RUN`. A `FAIL` stands only after

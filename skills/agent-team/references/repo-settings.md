@@ -52,6 +52,9 @@ instruction file (`AGENTS.md`, or `CLAUDE.md` where there is no `AGENTS.md`), un
   desktop=<SSH connection prefix>{name}`.
 - **Capacity**: `<key>=<number>, …` — `/agent-team`'s admission thresholds and costs (its
   `references/placement.md` § Capacity); default: its defaults.
+- **Review skills**: `<skill names>` — extra code-standards or audit skills every worker runs in
+  `unit.sh` / layer review before opening a PR (in addition to `test-audit`, `improve-changes`,
+  `deslop`, and any skills in `CLAUDE.local.md`); default: none.
 ```
 
 Each value sits on one line in the repo's file; the examples above wrap only for reading. A skill missing a value asks the user once and suggests adding the line.

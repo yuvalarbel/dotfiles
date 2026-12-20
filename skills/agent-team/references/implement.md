@@ -156,8 +156,10 @@ one reviewer only is a hypothesis until you confirm it in the code. Compare `git
 <base>` with what the acceptance needs; a unit whose `SIZE` says `GREW` gets its later-round additions
 read one by one, and what nothing needs is cut. The kept findings become one
 unit, `fix-review-1`; advisory findings you keep go into it, and the rest are listed in the PR
-description. A layer is reviewed once: that unit's own reviewers check the fixes. Then
-`/improve-changes` steps 4–5, and `/deslop` on the layer's diff.
+description. A layer is reviewed once: that unit's own reviewers check the fixes. Then run
+`/improve-changes` steps 4–5, `/deslop`, and any skills named by `Review skills` or `CLAUDE.local.md`
+(e.g. `no-smell`) on the layer's diff, recording each run skill in `review.md` (team) or `progress.md`
+(solo).
 
 ## Babysit
 

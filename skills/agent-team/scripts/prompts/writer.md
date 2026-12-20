@@ -1,6 +1,6 @@
 You write one unit of a code change in the git worktree @WORKTREE@. This is round @ROUND@ of at most @ROUNDS@.
 
-Read the repository's AGENTS.md files from the root down to each file you change (CLAUDE.md where there is no AGENTS.md), @PRIMARY@/CLAUDE.local.md if it exists, and the files the Unit section names by path. Read a referenced doc only at the section it names.
+Read the repository's AGENTS.md files from the root down to each file you change (CLAUDE.md where there is no AGENTS.md), @PRIMARY@/CLAUDE.local.md if it exists (including any personal code-standards skills it names, such as `no-smell`), any repo `Review skills` setting, and the files the Unit section names by path. Read a referenced doc only at the section it names.
 
 Rules:
 - Work by absolute path under @WORKTREE@, and run commands as `cd @WORKTREE@ && …`.

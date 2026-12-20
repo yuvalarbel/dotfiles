@@ -9,7 +9,7 @@
 // /babysit-pr is found beside this skill (its real directory, then the path it was invoked through), else in
 // the cwd's repository at .agents/skills/babysit-pr.
 import { execFileSync } from "node:child_process";
-import { existsSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -230,6 +230,45 @@ export function gateReasons(snapshot, meta, recordReason) {
 
 const firstLine = (text) => String(text).trim().split("\n")[0].slice(0, 200);
 
+function hasProveItArtifact(stepDir, head) {
+  if (existsSync(join(stepDir, "prove-it.md"))) return true;
+  const artDir = join(stepDir, "artifacts", head);
+  if (!existsSync(artDir)) return false;
+  try {
+    return readdirSync(artDir).some((entry) => existsSync(join(artDir, entry, "prove-it.md")));
+  } catch {
+    return false;
+  }
+}
+
+export function teamProofReason(cwd, head) {
+  let top = cwd;
+  try {
+    top = git(cwd, ["rev-parse", "--show-toplevel"]);
+  } catch {}
+  const linkFile = join(top, ".agent-team", "run");
+  if (!existsSync(linkFile)) return "";
+  const [runDir, stepId] = readFileSync(linkFile, "utf8").split(/\r?\n/).map((line) => line.trim());
+  if (!runDir || !stepId) return "";
+  const stepDir = join(runDir, "steps", stepId);
+  const evidencePath = join(stepDir, "evidence.md");
+  if (!existsSync(evidencePath)) return `missing tester evidence (${evidencePath})`;
+  const text = readFileSync(evidencePath, "utf8");
+  const short = head.slice(0, 12);
+  const reasons = [];
+  const hasEquiv = new RegExp(`^## ${head} equivalent [0-9a-f]{40} rev \\d+`, "m").test(text);
+  const hasTesterRun = new RegExp(`^## ${head} T\\d+-[a-z0-9-]+ rev \\d+(?! \\((?:superseded|cancelled)\\))`, "m").test(text);
+  if (!hasTesterRun && !hasEquiv) reasons.push(`missing tester results on ${short}`);
+  if (!new RegExp(`^GOAL_CHECK ${head} pass rev \\d+`, "m").test(text)) reasons.push(`missing GOAL_CHECK pass on ${short}`);
+  if (existsSync(join(top, ".agents", "skills", "prove-it", "SKILL.md"))) {
+    const hasUnproven = new RegExp(`^UNPROVEN ${head}\\b`, "m").test(text);
+    if (!hasProveItArtifact(stepDir, head) && !hasUnproven && !hasEquiv) {
+      reasons.push(`missing /prove-it proof or UNPROVEN record on ${short}`);
+    }
+  }
+  return reasons.join("; ");
+}
+
 const callerHost = process.env.GH_HOST;
 let hosts;
 
@@ -300,6 +339,8 @@ async function gateRead(ctx) {
   ) {
     throw new HeadMoved("the PR changed while the gate read it");
   }
+  const teamProof = teamProofReason(ctx.cwd, meta.headRefOid);
+  if (teamProof) reasons.push(teamProof);
   if (hook) reasons.push(hook);
   if (reasons.length > 0) return { ready: false, line: `BLOCKED ${meta.url} ${meta.headRefOid} ${reasons.join("; ")}` };
   return { ready: true, line: `READY ${meta.url} ${meta.headRefOid}${awaitingReview(meta) ? " awaiting-review" : ""}` };

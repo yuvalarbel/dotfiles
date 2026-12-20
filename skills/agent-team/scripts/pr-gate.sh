@@ -22,6 +22,9 @@
 # as it merges.
 # AGENT_TEAM_PR_GATE_HOOK, when set, is an executable run as `<hook> <pr url> <head sha>`; a non-zero exit blocks with
 # its first output line (an extra condition the repo defines).
+# In a team run (when <worktree>/.agent-team/run links to RUN and step id), also requires RUN/steps/<id>/evidence.md to
+# hold tester results (or an equivalence note) and `GOAL_CHECK <head> pass`, plus a `prove-it.md` artifact or `UNPROVEN`
+# record on <head> when the repo has `.agents/skills/prove-it/SKILL.md`.
 # Exit 0 all READY, 1 any BLOCKED, 64 usage.
 set -euo pipefail
 
