@@ -17,16 +17,16 @@ invoke them with `tool_call({ name, arguments })`.
 
 | Verb | How |
 | --- | --- |
-| **start** | § The start (`t3_thread_launch` for top-level roles or custom worktrees; `delegate_task` for nested child roles) |
-| **message** | `t3_thread_send({ threadId, message, mode: "auto" })` — starts idle threads, steers running turns, queues, or starts a new task on a finished child thread (returns `taskId`) |
+| **start** | § The start (`t3_thread_launch` for every persistent role session; `delegate_task` strictly for ephemeral subagents) |
+| **message** | `t3_thread_send({ threadId, message, mode: "auto" })` — starts idle threads, steers running turns, or queues |
 | **wait** | End the turn. `notifyOnCompletion: true`, `delegate_task` completion, `watch_pull_request`, and `schedule_task` wake the session automatically |
 | **self** | `orchestrator_capabilities` returns `parentThreadId` (your `threadId`); `t3_thread_list` returns your `link` |
 | **link** | Use the exact `link` returned by T3 tools (`[Title](t3-thread://...)`) verbatim in chat, pages, `roster.md`, and `dispatch.md` |
 | **title** | `t3_thread_update({ threadId, action: "rename", title })` (omit `threadId` for self) |
-| **group** | `t3_thread_group({ threadId, action: "group", group: { id, name, icon } })` for top-level run threads (pass the exact same group `id`, `name`, `icon` on every member; record them in Run notes). `delegate_task` children nest automatically under their parent |
+| **group** | `t3_thread_group({ threadId, action: "group", group: { id, name, icon } })` (pass the exact same `id`, `name`, `icon` on every member; record them in Run notes). Because `t3_thread_launch` inherits the launcher's group, call `t3_thread_group({ threadId, action: "ungroup" })` first before moving a thread into a different group (avoids `invalid_request`). Large teams may use one `<run>` group or per-area subgroups (e.g. `<run> · Design`, `<run> · Impl`, `<run> · Ops`) |
 | **list** | `t3_thread_list({ includeSubagents: true })`. Dead when status is `failed`/`cancelled`/`interrupted`, or `idle`/`completed` for 10+ minutes after a message with no active run |
 | **read** | `t3_thread_read({ threadId, view: "messages" \| "activity", afterPosition })`. Legacy Claude Desktop `local_<uuid>` sessions: § Migrated Claude Desktop sessions |
-| **close** | `t3_thread_organize({ threadId, action: "archive" })` (or `"settle"`). For a running child delegate, call `task_cancel` first. Archiving does **not** remove the worktree: run `git -C <repo> worktree remove --force <path>` after `runtime.md`'s clean checks pass (or in `tidy`) |
+| **close** | `t3_thread_organize({ threadId, action: "archive" })` (or `"settle"`). Archiving does **not** remove the worktree: run `git -C <repo> worktree remove --force <path>` after `runtime.md`'s clean checks pass (or in `tidy`). Cancel a running ephemeral `delegate_task` with `task_cancel` |
 | **notify** | Unavailable as a separate push verb; T3 notifies on thread replies and completions |
 | **usage** | Unavailable via MCP. Context: write the checkpoint packet (`context.md`) at every phase boundary instead of at a measured mark. Plan usage: no automatic budget guard; note once in Run notes |
 | **bind PR** | `link_pull_request` / `link_pull_requests` + `watch_pull_request` (native wake on checks, reviews, comments, conflicts, merge/close; call `unwatch_pull_request` before handback) |
@@ -46,28 +46,26 @@ lead owns `roster.md`, and the user handles restarts and `tidy` directly.
 
 ## The start
 
-- **Standing top-level roles** (leads, tester, monitor, or any role needing `existing_worktree` or an
-  explicit `baseRef`/`branch`): call `t3_thread_launch` with:
+- **Every persistent role session** (leads, tester, monitor, design branches, workers, alert examiners,
+  rollout workers): call `t3_thread_launch` — never `delegate_task` (T3 Code treats `delegate_task`
+  subagents as ephemeral, marks them `settled: true` as soon as their turn finishes, and hides them from
+  persistent sidebar rows even after `unsettle`). `t3_thread_launch` creates permanent, searchable
+  sidebar threads with PR badges and native `workspaceStrategy`:
   - `title` from `runtime.md` § Titles;
   - `modelSelection: { instanceId, model, options }` from `RUN/setup.md` (`models.md` § Engines);
-  - `workspaceStrategy`: `{ type: "root" }` for leads/monitor; `{ type: "worktree", baseRef, branch,
-    startFromOrigin }` for a new worktree (tester uses default branch); `{ type: "existing_worktree",
-    worktreePath }` when binding an existing checkout;
+  - `workspaceStrategy`: `{ type: "root" }` for leads, monitor, and design branches; `{ type: "worktree",
+    baseRef, branch, startFromOrigin }` for workers (exact step base and branch) and tester (default
+    branch); `{ type: "existing_worktree", worktreePath }` when binding an existing checkout;
   - `message`: `runtime.md` § The start;
   - `notifyOnCompletion: true` when the caller must wake on its first run.
-- **Nested child roles** (design branches under Design lead, workers under Impl lead, alert examiners
-  under Monitor, rollout workers under Tenant rollout): call `delegate_task` with:
-  - `target: { providerInstanceId, model, options }` from `RUN/setup.md`;
-  - `title` and `role` (`implementation`, `research`, `review`, `design`, `test`, `general`);
-  - `isolation: "worktree"` for workers, `"shared"` for read-only/design branches;
-  - `mode: "async"` and `task` (`runtime.md` § The start).
-- **Worktree branch setup on `delegate_task`:** `delegate_task(isolation: "worktree")` cuts from the
-  parent's `HEAD` without a custom `baseRef` or `branch`. On turn 1, before any commit, the worker
-  fetches and switches to its target branch from the step base (`git fetch origin && git checkout -b
-  <branch> <step base>`, or `git checkout <existing branch>` for an adopted/replacement step).
-- **Worker review delegates:** T3 Code child agents start no subagents unless told to. When a worker or
-  lead should run cross-family reviews or subagents via `delegate_task` (instead of or alongside
-  `scripts/model.sh`), explicitly authorize `delegate_task` in its brief.
+  - Right after launch, place the thread in the run's group (or area subgroup): because `t3_thread_launch`
+    inherits the launching thread's group, call `t3_thread_group({ threadId, action: "ungroup" })` first
+    before `action: "group"` whenever the target group differs.
+- **Ephemeral subagents only (`delegate_task`):** Reserve `delegate_task` (`target: { providerInstanceId,
+  model, options }`, `mode: "async"`, `isolation: "shared"` or `"worktree"`) strictly for one-shot
+  subagents — code reviews, research fan-out, bookkeeping, remote test runs. Explicitly authorize
+  `delegate_task` in a role's brief when it should run cross-family reviews or subagents via
+  `delegate_task` alongside or instead of `scripts/model.sh`.
 
 ## Session discovery
 
