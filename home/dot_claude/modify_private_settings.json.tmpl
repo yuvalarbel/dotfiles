@@ -11,6 +11,19 @@ act=/dev/null act_local=/dev/null
 [ -f {{ joinPath .actDir "claude/settings.json" | quote }} ] && act={{ joinPath .actDir "claude/settings.json" | quote }}
 [ -f {{ joinPath .localDir "act/claude/settings.json" | quote }} ] && act_local={{ joinPath .localDir "act/claude/settings.json" | quote }}
 {{- end }}
-jq -s 'reduce .[] as $x ({}; . * $x)' <(printf '%s' "$live") - "$act" "$act_local" <<'JSON'
+# Keep installer-added SessionStart hooks alongside the managed commands.
+jq -s '
+  .[0].hooks.SessionStart as $live
+  | (.[1:] | reduce .[] as $x ({}; . * $x)) as $tracked
+  | .[0] * $tracked
+  | if $live and $tracked.hooks.SessionStart then
+      [.hooks.SessionStart[].hooks[]?.command // empty] as $managed
+      | .hooks.SessionStart += [
+          ($live - .hooks.SessionStart)[]
+          | .hooks |= map(select(.command as $cmd | $managed | index($cmd) == null))
+          | select(.hooks | length > 0)
+        ]
+    else . end
+' <(printf '%s' "$live") - "$act" "$act_local" <<'JSON'
 {{ template "claude-settings.json" . }}
 JSON
