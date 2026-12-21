@@ -39,10 +39,12 @@ start workers and design branches directly as soon as their gates clear.
 
 ## Optional root (direct-to-leads mode)
 
-Runs on `t3-code` may skip a standing Root session: launch the standing leads (Design lead, Impl lead,
-Tester, Monitor) as top-level threads in one `t3_thread_group` and talk to each lead directly from the
-sidebar. Without a Root, the launching session writes `RUN/setup.md` and `RUN/kickoff.md` once, Design
-lead owns `roster.md`, and the user handles restarts and `tidy` directly.
+Configured via `Root` (`no` | `yes`, default `no`) and `Groups` (`single` | `by-area`, default `single`)
+in `RUN/setup.md` (`setup-questions.md` § Questions). With `Root: no`, launch the standing leads (Design
+lead, Impl lead, Tester, Monitor) as top-level threads in one `t3_thread_group` (or per-area subgroups
+when `Groups: by-area`) and talk to each lead directly from the sidebar; the launching session writes
+`RUN/setup.md` and `RUN/kickoff.md` once, Design lead owns `roster.md`, and the user handles restarts
+and `tidy` directly.
 
 ## The start
 

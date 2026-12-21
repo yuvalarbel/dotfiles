@@ -17,8 +17,8 @@ For each item, the first source that sets it wins:
 3. **Profile**: the user's last setup in any repo (`setup-questions.md` § Profile). A saved runtime that
    is unavailable now is dropped. A profile value a pin overrides is one line under `RUN/setup.md` §
    Notes.
-4. **The skill**: `runtime.md` § Selection, the `models.md` table, preset `standard`, writer `opus`,
-   the `Placement` setting's default.
+4. **The skill**: `runtime.md` § Selection, `models.md`, preset `standard`, writer `opus`, `Placement`
+   default; on `t3-code`, `Root: no` and `Groups: single`.
 
 ## Ask or reuse
 
@@ -41,44 +41,39 @@ A preset starts from the `models.md` table with the repo's `Models` override app
 
 | Preset | Model and effort |
 | --- | --- |
-| `standard` | As they are |
-| `economy` | Every effort one step lower (`max`→`xhigh`→`high`→`medium`→`low`) |
-| `max quality` | Every effort one step higher (`low`→`medium`→`high`→`xhigh`) |
-| last profile | The profile's preset, then its overrides for keys the repo's `Models` leaves unset |
+| `standard` | As they are (all-Claude sessions) |
+| `economy` | Every effort −1 step (`max`→`xhigh`→`high`→`medium`→`low`) |
+| `max quality` | Every effort +1 step (`low`→`medium`→`high`→`xhigh`) |
+| `multi-provider` (`t3-code` only, when Antigravity, Codex & Claude are available) | `design-lead`/`design-branch`: `claude-opus-5-5` (`effort: medium`); `impl-lead`/`worker`: `gemini-4-neon` (`thought_level: medium`); `tester`: `gpt-6.3-astra` (`reasoningEffort: high`); `monitor`: `gpt-6.3-astra` (`reasoningEffort: medium`); `Writer`: `neon`; `gpt-*` review/`model.sh` keys (`correctness`, `layer-review`, `merge`, `ci`, `prover`, `goal-check`, `research-verify`, `plan-critic`): `gpt-6.3-astra` (`high`). Missing providers fall back per § Validate. |
+| last profile | Profile's preset, then its overrides for keys repo `Models` leaves unset |
 
-A shift skips an effort the repo's `Models` pins (`key=model:effort`), a `—`, and every `subagent` row
-(the `Agent` tool takes no effort). The `root` row is this session's own model and effort.
+Shifts skip repo-pinned efforts (`key=model:effort`), `—`, and `subagent` rows. `root` is this session's
+own model and effort.
 
 ## Validate
 
 Each change below is one line under `RUN/setup.md` § Notes.
 
-- **Values**: each key is a `models.md` key, listed once; `root` is this session and takes no edit. On
-  `claude-desktop`/`herdr`, a `session` key takes a `claude-*` model and effort (`low`, `medium`, `high`,
-  `xhigh`, `max`); on `t3-code`, it may take any provider/model/effort `orchestrator_capabilities` offers
-  (e.g. `gemini-*` + `thought_level`, `gpt-*` + `reasoningEffort`, `claude-*` + `effort`). A `subagent`
-  key takes `opus`, `sonnet` or `haiku` (no effort); a `model.sh` key takes `gpt-*` or `claude-*` with
-  effort (missing/`—` → `high`), or `gemini-*` with `—`. `Writer` is `opus` or `neon`. Invalid values
-  keep defaults.
-- **Adapter**: run the runtime adapter's launch checks; a failure stops the launch like any launch
-  check. On `claude-desktop` they hold this session to the `root` model, `bypassPermissions` and an
-  effort floor.
-- **Desktop rule** (`claude-desktop`): top-down, cap each child to its starter's final row: root →
-  `design-lead`, `impl-lead`, `tester`, `monitor`; `design-lead` → `design-branch`; `impl-lead` →
-  `worker`. A child's model is its starter's or a cheaper tier (opus, then sonnet, then haiku), and its
-  effort is its starter's or lower. When a cap drops what the preset asked, name the relaunch of this
-  session that avoids it.
-- **Placement**, after every answer is in: a remote role needs a `Remote workspaces` setting with the
-  chosen runtime's entry (`herdr=` or `desktop=`, `repo-settings.md`). Otherwise, and in `dry-run`, the
-  role runs local.
-- **Engines**: a key whose CLI is missing names its fallback (`models.md` § Engines). `Writer: neon`
-  whose `writer-neon` row falls back becomes `opus`, the model that would write anyway, so `unit.sh`
-  picks the reviewers of the writer that runs.
+- **Values**: each key is a `models.md` key, listed once; `root` takes no edit. On `claude-desktop`/`herdr`,
+  `session` keys take `claude-*` + effort (`low`–`max`) and `subagent` keys take `opus`/`sonnet`/`haiku`
+  (no effort). On `t3-code`, both `session` and `subagent` keys may take any provider/model/effort
+  `orchestrator_capabilities` offers (e.g. `gemini-*` + `thought_level`, `gpt-*` + `reasoningEffort`,
+  `claude-*` + `effort`) as well as `opus`/`sonnet`/`haiku` for `subagent` keys. `model.sh` keys take
+  `gpt-*`/`claude-*` + effort (missing/`—` → `high`), or `gemini-*` with `—`. `Writer` is `opus` or
+  `neon`; `Root` is `yes`/`no`; `Groups` is `single`/`by-area`. Invalid values keep defaults.
+- **Adapter**: run the adapter's launch checks; a failure stops launch. On `claude-desktop` they hold
+  this session to `root`, `bypassPermissions` and effort ≥ medium.
+- **Desktop rule** (`claude-desktop`): cap each child top-down to its starter's model tier (opus →
+  sonnet → haiku) and effort (root → leads/tester/monitor; `design-lead` → `design-branch`; `impl-lead` →
+  `worker`). When a cap drops the preset, name the relaunch that avoids it.
+- **Placement**: remote roles need `Remote workspaces` with the runtime's entry (`herdr=`/`desktop=`,
+  `repo-settings.md`); otherwise, and in `dry-run`, they run local.
+- **Engines**: missing-CLI keys name their fallback (`models.md` § Engines). `Writer: neon` whose
+  `writer-neon` falls back becomes `opus` so `unit.sh` picks matching reviewers.
 
 ## The file
 
-`RUN/setup.md`, written by the root at kickoff step 1 (`state.md` § Files). It is fixed once the leads
-start: a running session keeps its model.
+`RUN/setup.md`, written at kickoff step 1 (`state.md` § Files); fixed once leads start.
 
 ```markdown
 # Setup
@@ -90,6 +85,8 @@ preset: <preset> · source: <asked | saved | custom>
 - **Writer**: `<opus | neon>`
 - **Placement**: `<in the Placement setting's format>`
 - **Remote workspaces**: `<the repo's value, when Placement lets a role run remote>`
+- **Root**: `<no | yes>` *(on `t3-code`)*
+- **Groups**: `<single | by-area>` *(on `t3-code`)*
 
 ## Models
 
