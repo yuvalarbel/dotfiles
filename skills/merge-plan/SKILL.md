@@ -1,7 +1,7 @@
 ---
 name: merge-plan
-description: Merge plan for a set of pull requests - merge order, what each does, why it matters to the end goal, and who should review it. Use on "merge plan", "what do I merge first", or "summarize my PRs for review".
-argument-hint: [PR numbers or URLs | branch | ticket] [end goal]
+description: Merge plan for a set of PRs - order, what each does, why it matters, who should review it. Use on "merge plan".
+argument-hint: [PR numbers or URLs | branch | ticket] [end goal] [no-reviewers] [with-focus]
 ---
 
 # Merge plan
@@ -30,15 +30,30 @@ AGENTS.md, a backend change a client depends on merges, and is confirmed live, b
 change. PRs in sibling repos take their place in the same order.
 
 **Sessions**: when the PRs were built in more than one agent session (an implementation lead's
-workers, parallel sessions), find the session in charge of each PR. Take it from the caller's
-dispatch file when it names one; otherwise by runtime (the caller's run notes name it; called alone,
-the desktop app's session tools first, then `HERDR_ENV=1`): in the Claude desktop app, list sessions
-with `mcp__ccd_session_mgmt__list_sessions` (`include_archived: true`) and match on `prNumber`, then on
-the PR's head branch; in herdr, match `herdr agent list` panes on the PR's head branch (check each
-pane's cwd). Elsewhere, leave the session column out. A PR with no
-matching session gets "no session found", never a guess.
+workers, parallel sessions), find the session in charge of each PR. Take its id and link from the
+caller's `dispatch.md` / `roster.md` when present; otherwise by runtime (Run notes name it; called alone,
+T3 Code MCP tools first, then Claude desktop session tools, then `HERDR_ENV=1`):
+- **T3 Code**: `t3_thread_list(includeSubagents: true)` matched on linked PR or head branch; use the
+  returned `link` (`[Title](t3-thread://...)`) verbatim.
+- **Claude desktop**: `mcp__ccd_session_mgmt__list_sessions` (`include_archived: true`), matching on
+  `prNumber` then head branch; link as `[title](#<sessionId>)` in chat or its `link` in a file.
+- **herdr**: match `herdr agent list` panes on the PR's head branch (pane cwd); name agent and pane id.
 
-**Reviewer**: who understands the part of the code this PR changes, not just who touched its files.
+Elsewhere, leave the session out. A PR with no matching session gets "no session found", never a guess.
+
+**Focus items** (whenever `RUN/asks/*.md` exist, or the user asks to fold in focus points): read all open
+`RUN/asks/*.md` lines (dropping lines whose owner session is closed or settled by a later `D-` decision),
+plus `RUN/progress.md` and `RUN/dispatch.md` for non-PR actions needing the user — reading or answering a
+session, deciding an open question, approving a gate, or starting/replacing a worker (`go N`/`next N`).
+
+**Reviewer** (skip this whole section when `no-reviewers` / `-reviewers` is given, or when called from
+`agent-team`'s implementation lead): who understands the part of the code this PR changes, not just who
+touched its files.
+
+**A PR in another repo** is looked up against that repo: every `gh` call takes `-R <owner/repo>`,
+CODEOWNERS comes from `gh api repos/<owner/repo>/contents/.github/CODEOWNERS`, and the `git log` steps
+run in a local clone of it (`git -C <clone>`, such as a sibling checkout). With no clone, skip the
+`git log` steps, rank from CODEOWNERS and `gh` searches alone, and say so in the Reviewer line.
 
 Three stages, all PRs at once. A runtime without Claude subagents runs them inline.
 
@@ -47,8 +62,8 @@ Three stages, all PRs at once. A runtime without Claude subagents runs them inli
    (`git log --since=12.months --format='%an' -- <files> | sort | uniq -c | sort -rn`), leaving out
    the user and bots. Keep the top four.
 2. **Evidence swarm**: one Haiku subagent (`model: "haiku"`) per probe, every probe of every PR in
-   parallel. Give each the PR number, its paths and one probe; it returns at most three lines
-   of facts with PR numbers and no opinion. The probes:
+   parallel. Give each the PR number, its repo (and clone path, when not this
+   one), its paths and one probe; it returns at most three lines of facts with PR numbers and no opinion. The probes:
    - per candidate, **built**: their commits on these paths and directories
      (`git log --author=<name> --format='%h %s' -- <paths>`), the three largest of those PRs opened
      (`gh pr view <n> --json title,body,files`), and in a phrase each, the concept it built;
@@ -64,18 +79,20 @@ Three stages, all PRs at once. A runtime without Claude subagents runs them inli
 
 ## Output
 
-A numbered list in merge order. Per PR, at most eight lines:
+One numbered list ordered by highest-leverage unblock first (blocking user gates and PRs that unlock the
+most downstream work at the top, strictly respecting PR dependency and deploy order). Fold non-PR focus
+items into this same list alongside PRs whenever gathered.
 
-1. **Link** and title, its state in a few words (draft or ready, CI, approvals), and the PR it must
-   merge after. When the PRs span sessions, add the session in charge: in the desktop app `[its title](#<sessionId>)`
-   in chat, or its `link` in a file; in herdr its agent name and pane id.
-2. **What it does**: the concrete change, checkable against the diff.
-3. **Why**: written for a reader who knows only the end goal. In one or two plain sentences: which
-   part of that goal this PR delivers or unblocks (what works, or becomes possible, once it merges),
-   and what still waits on later PRs. Every term is either in the end goal or explained in the
-   sentence; plan sections, requirement ids and internal labels stay out.
-4. **Reviewer**: one or two teammates, the judge's pick, each with what they own here in a few
-   words ("built the window bounds in #42, reviewed both follow-ups"). Name them; the user
-   requests the reviews.
+- **Per PR** (at most eight lines):
+  1. **Clickable PR link** (`[#N](url)`) and title, state in a few words (draft/ready, CI, approvals),
+     dependency (`after #M` if any), and **clickable responsible session link** (when multi-session).
+  2. **What it does**: concrete change, checkable against the diff.
+  3. **Why**: one or two plain sentences for a reader who knows only the end goal (what this delivers or
+     unblocks, and what waits on later PRs; no internal labels or requirement ids).
+  4. **Reviewer** *(omit when skipped)*: one or two teammates, the judge's pick, each with what they own
+     here in a few words ("built the window bounds in #42, reviewed both follow-ups").
+- **Per non-PR focus item** (1–2 lines):
+  1. **Action** (`Read`, `Answer`, `Decide`, `Start worker`, `Approve`) + **clickable session link** +
+     the exact thing to read, answer, decide, or type (and what it unblocks).
 
 Show it in chat. When a caller names a file, write it there as well.

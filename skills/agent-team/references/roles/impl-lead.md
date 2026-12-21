@@ -117,8 +117,10 @@ is answered from it.
    changed state, render after writing `state.md` (`node $S/render.mjs <RUN>`) and publish when it says
    `unpublished yes`. On other rounds, and on `EVENT publish-due <hash>`, read the watcher's last
    render (`--status`) and publish when it says `due yes`.
-4. When two or more PRs are ready to merge, refresh `/merge-plan` over them, against the plan's goal, and
-   tell the user the order. Each worker tells the user about its own PR.
+4. When two or more PRs are ready to merge, or the user asks for `/merge-plan`, run `/merge-plan` with
+   `no-reviewers` and `with-focus` against the plan's goal: one ordered list with clickable PR links,
+   clickable responsible session links, and all open user focus points (`RUN/asks/*.md`, `progress.md` —
+   sessions to read/answer, decisions, workers to open). Each worker still reports its own PR.
 
 Decisions travel from the decider to the asker directly; you never relay them.
 
