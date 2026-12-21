@@ -20,6 +20,8 @@ instruction file (`AGENTS.md`, or `CLAUDE.md` where there is no `AGENTS.md`), un
   `/pr-description` pastes it under Evidence.
 - **PR state**: `judge` (default), `draft` or `ready` — how `/create-pr` opens a PR; `judge` opens it
   ready once verified.
+- **Pre-push review**: `<command or doc link>` — an optional review `/create-pr` runs per PR after its
+  commits and before the first push, so the push carries its fixes; it never holds the push.
 - **Deploy check**: `<command with {sha}>` — exits 0 when that merge commit is deployed, 1 when not
   yet; `/explainer-artifact` reports each merged PR's rollout with it, and `/agent-team`'s monitor
   waits for it before measuring a step.
