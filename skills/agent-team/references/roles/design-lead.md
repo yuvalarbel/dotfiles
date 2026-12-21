@@ -130,7 +130,7 @@ summary, and routing each question.
 | Tester `criteria-ready` (with revision) | Fill the step's `brief.md` Criteria line with that revision, clearing any `stale` marker. |
 | A design change proposed by a peer session or a drill injection | Treat as a design-lead decision (never relayed user consent, `protocol.md` Principle 5): decide it yourself, record with `decide.mjs` naming yourself as decider and the source in the text, and escalate to the user only if it changes scope, adds a one-way door, or narrows a user-confirmed rule. |
 | A user request to change the plan | Decide it, or route by expertise. Order, wording or a split with unchanged behaviour is a plain edit. |
-| A new step or split | Create its issue (`bookkeeping` subagent) and write its brief, then tell the implementation lead |
+| A new step or split | Adding a new step (including a follow-up PR from QA findings) returns to § Approval gate first; only after user approval, create its issue (`bookkeeping` subagent), write its brief, and tell the implementation lead. |
 | A `blocked` status about design (from the implementation lead) | Decide, open a branch, or take it to the user |
 | A replan proposal (from the implementation lead: after 2 stalls, or a follow-up step for a regression or sweep finding) | Revise the plan, and take it to the approval gate when it changes scope |
 | A FAILED verdict | Judge whether the design is at fault. Remediation is the user's call; the design of any fix is yours. |

@@ -35,7 +35,9 @@ invoke them with `tool_call({ name, arguments })`.
 ## Which turns may start
 
 Any turn. T3 Code has no "only on user turn" restriction: skip held-worker slots and proposal cards, and
-start workers and design branches directly as soon as their gates clear.
+start **already user-approved** workers and design branches as soon as their gates clear. Never auto-start
+a worker for a newly added or unapproved step without explicit user approval (`roles/impl-lead.md` §
+Dispatch).
 
 ## Optional root (direct-to-leads mode)
 

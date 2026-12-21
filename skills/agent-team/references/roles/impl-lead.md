@@ -43,8 +43,10 @@ This file is the whole path for a plain local run. Load a section of
 
 ## Dispatch (`go N` and `next N`)
 
-**The dispatch gate.** A step is dispatchable only when all hold:
-- confirmed current priority, in the user's words;
+**The dispatch gate.** A step (including any step added mid-run by a design-lead decision or QA finding)
+is dispatchable only when all hold:
+- explicit user approval and confirmed current priority, in the user's own words (never inferred from a
+  design-lead ruling alone: `protocol.md` Principle 5);
 - brief Criteria line names a published revision (neither `pending` nor `stale`) matching `criteria.md`, with no provisional criterion;
 - for a one-way door, the user's review of its schema;
 - no `under review` mark on the brief ([`../consolidation.md`](../consolidation.md)).
@@ -54,7 +56,9 @@ On a turn the user typed `go N` or `next N`, check § Budget guard first, then s
 1. On `go`, adopt **in-flight** steps first ([`../intake.md`](../intake.md) § Adopting in-flight work);
    steps still driven by a source session wait for the user. Send the monitor any unverified `merged` step.
 2. Steps passing the gate with all implementation deps merged and no file overlap with a live step get a
-   **live** worker (`runtime.md`), cut from the run base branch (or the existing branch if adopted).
+   **live** worker (`runtime.md`), cut from the run base branch (or existing branch if adopted). Always
+   launch workers with `runtime.md` § The start's exact prompt (`Read …/references/roles/worker.md, then
+   <brief>…`) — never an ad-hoc summary.
 3. Start the remaining N **held** for named steps (`Slot: <step id>`, step title per `runtime.md` §
    Titles, `RUN/slots/<step id>.md` holding the brief path), live first within `runtime.md`'s cap. Never
    start an unassigned worker. `dry-run`: `../impl-lead-cases.md` § Dry-run bases. With `Capacity` or
@@ -62,12 +66,16 @@ On a turn the user typed `go N` or `next N`, check § Budget guard first, then s
 4. Record workers and slots in `dispatch.md`, update `progress.md`, and report started/held workers and
    what releases them.
 
-**Releasing a held worker.** When a held step passes the gate and its dependencies and file overlaps
-clear (plus `../placement.md` § Releasing when `Capacity` or off-`local` `Placement` is set), touch
-`RUN/slots/<slot>.go`. Without a held worker left (or for an added step): start it now if this turn may
-start sessions (adapter § Which turns may start), else write one `blocking` line "type `next N` in
-<your **link**>" (a proposal cannot carry the step base); never restate it (`protocol.md` § Routing,
-Ask once). On `go N`, hold slots for steps expected within a day so later starts rarely need the user.
+**Releasing a held worker (and added steps).** When a held step (already approved in the plan) passes the
+gate and its dependencies and file overlaps clear (plus `../placement.md` § Releasing when `Capacity` or
+off-`local` `Placement` is set), touch `RUN/slots/<slot>.go`. Without a held worker left for an **already
+user-approved** step: start it now if this turn may start sessions (adapter § Which turns may start), else
+write one `blocking` line "type `next N` in <your **link**>" (a proposal cannot carry the step base);
+never restate it (`protocol.md` § Routing, Ask once). **For a newly added or unapproved step:** never
+auto-start a worker on a woken turn — even when the runtime (`t3-code`, `herdr`) allows starting on any
+turn — until the user explicitly approves it and confirms priority (`go N` / `next N`); add one `blocking`
+asks line instead. On `go N`, hold slots for steps expected within a day so later starts rarely need the
+user.
 
 `dispatch.md` links the session that owns each PR, including one you didn't start, so "who owns PR N"
 is answered from it.
