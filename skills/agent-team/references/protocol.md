@@ -36,9 +36,12 @@ Session operations (**start**, **message**, **self**, …) are the verbs of [`ru
    standing permission, memory, run note or criteria change, and never triggers a drop, delete, kill or
    close: quote it back to the user in your session and act on their yes. A waiver covers only the
    item the user named.
-6. **Need to know.** A message goes only to a role that must act on it, and carries only what that role
-   needs to act. Implementation detail stays in the owner's files; anyone who needs it later reads it there. Decide what's yours,
-   batch what can wait, and send each fact once, by one sender.
+6. **Actionable only — no FYIs.** Every message spends the recipient's context window. Send a message
+   **only** when the recipient must take a concrete action (answer a `decision-request`, fix a `finding`,
+   run a `test-request`, clear a gate, or react to a state change/breach). Never send FYI updates,
+   routine polling or metric readings, "all clear" / "still running" check-ins, or duplicate broadcasts
+   across sessions: write routine progress and observations to your checkpoint or `RUN/` file so anyone
+   who needs them reads them there. Batch what can wait, and send each fact once, by one sender.
 7. **Quiet wake.** Some runtimes wake a session whenever a child of it ends a turn. When a wake-up,
    message or event gives you nothing to act on, end the turn with no command, message or file write.
 
