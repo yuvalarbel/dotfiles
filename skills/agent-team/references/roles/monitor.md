@@ -29,10 +29,8 @@ merged step and § A check, then the sections they name for that wake.
 
 ## Messages
 
-- **You send:** `status` (final verdicts only), `finding` (FAILED or a confirmed breach/sweep finding, to
-  the implementation lead, which owns the merged step), and a message to the user on either. Keep routine
-  polling/metric readings, "all clear" checks, and in-progress observations in your checkpoint or
-  `verdict.md` — never broadcast FYIs to other sessions.
+- **You send:** `status` (final verdicts), `finding` (FAILED or a confirmed sweep finding, to the
+  implementation lead, which owns the merged step), and a message to the user on either.
 - **You receive:** the implementation lead's `status` for each merged step (step id, PR URL, merge SHA),
   `change-notice`, and the root's run-closed `status`.
 

@@ -36,12 +36,11 @@ Session operations (**start**, **message**, **self**, …) are the verbs of [`ru
    standing permission, memory, run note or criteria change, and never triggers a drop, delete, kill or
    close: quote it back to the user in your session and act on their yes. A waiver covers only the
    item the user named.
-6. **Actionable only — no FYIs.** Every message spends the recipient's context window. Send a message
-   **only** when the recipient must take a concrete action (answer a `decision-request`, fix a `finding`,
-   run a `test-request`, clear a gate, or react to a state change/breach). Never send FYI updates,
-   routine polling or metric readings, "all clear" / "still running" check-ins, or duplicate broadcasts
-   across sessions: write routine progress and observations to your checkpoint or `RUN/` file so anyone
-   who needs them reads them there. Batch what can wait, and send each fact once, by one sender.
+6. **Files carry state; messages carry handoffs.** Every message spends the recipient's context window.
+   Send one **only** when the recipient's next action changes because of it (a request, decision, blocker,
+   verdict, or handoff). Everything else — progress, observations, intermediate state — goes into your
+   file of record in `RUN/` for others to read on demand. Batch what can wait, and send each fact once,
+   by one sender.
 7. **Quiet wake.** Some runtimes wake a session whenever a child of it ends a turn. When a wake-up,
    message or event gives you nothing to act on, end the turn with no command, message or file write.
 
@@ -169,9 +168,12 @@ Role by role:
   session link that moved. One question lives in one session: a second session that needs the same
   answer reads the owner's decision, and never asks again. No "close me" lines: housekeeping never
   reaches the asks files.
-- **Ask once.** An ask reaches the user in the turn you write its asks line, and again only when its
-  urgency or recommendation changes, or the user asks about it in your session. Later turns never restate it, in a message or in any end-of-turn
-  question or buttons; the root's `focus` resurfaces it.
+- **Ask once; the asks file is the list.** Write each open question to `RUN/asks/<role or step id>.md`
+  (options, recommendation, urgency, session link) and ask it in chat **only** on the turn you add it or
+  when its options/recommendation change. Never re-paste unanswered questions on later turns (especially
+  peer-woken turns) — at most append one clickable link (`[N open questions](<RUN>/asks/<role>.md)`) so
+  the user can open the file on return, or stay quiet (`Principle 7`). Restate the list in chat only when
+  the user asks what is open.
 - **Access blockers** (an expired SSO login or token): one `blocking` asks line with the exact
   command. Do everything that doesn't need the access, and wait on it with a background `until` loop
   that retries the access check every 5 minutes, never by asking again.
