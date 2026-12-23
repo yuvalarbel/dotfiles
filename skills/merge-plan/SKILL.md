@@ -1,7 +1,7 @@
 ---
 name: merge-plan
 description: Merge plan for a set of PRs - order, what each does, why it matters, who should review it. Use on "merge plan".
-argument-hint: [PR numbers or URLs | branch | ticket] [end goal] [no-reviewers] [with-focus]
+argument-hint: "[PR numbers or URLs | branch | ticket] [end goal] [no-reviewers] [with-focus]"
 ---
 
 # Merge plan

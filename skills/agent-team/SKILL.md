@@ -2,7 +2,7 @@
 name: agent-team
 description: Take a multi-step plan to verified-in-prod with a team of agent sessions, or one ticket solo to review-ready PRs.
 disable-model-invocation: true
-argument-hint: <goal and plan source; optional sources: sessions, artifacts, Linear, Notion, files, PRs> [dry-run] [plan-only] [setup] | solo <ticket | task> [setup]
+argument-hint: "<goal and plan source; optional sources: sessions, artifacts, Linear, Notion, files, PRs> [dry-run] [plan-only] [setup] | solo <ticket | task> [setup]"
 ---
 
 # Agent team
