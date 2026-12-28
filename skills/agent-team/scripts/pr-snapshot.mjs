@@ -241,29 +241,74 @@ function hasProveItArtifact(stepDir, head) {
   }
 }
 
-export function teamProofReason(cwd, head) {
+const PRE_PR_SKILLS = ["test-audit", "improve-changes", "deslop"];
+
+function parseDispatchStep(runDirPath, prUrl) {
+  const dispatchPath = join(runDirPath, "dispatch.md");
+  if (!existsSync(dispatchPath) || !prUrl) return "";
+  const prMatch = prUrl.match(/\/([^/]+)\/pull\/(\d+)$/);
+  const shortRef = prMatch ? `${prMatch[1]}#${prMatch[2]}` : "";
+  const lines = readFileSync(dispatchPath, "utf8").split(/\r?\n/);
+  for (const line of lines) {
+    if (!line.trim().startsWith("|")) continue;
+    const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+    if (cells.length < 2 || !cells[0] || /^step$/i.test(cells[0]) || /^:?-{3,}:?$/.test(cells[0])) continue;
+    const prCell = cells[cells.length - 1];
+    if (prCell.includes(prUrl) || (shortRef && new RegExp(`(?:^|[^\\w-])${shortRef.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\d)`).test(prCell))) {
+      return cells[0];
+    }
+  }
+  return "";
+}
+
+function resolveTeamStep(top, prUrl, explicitRun) {
+  const linkFile = join(top, ".agent-team", "run");
+  if (existsSync(linkFile)) {
+    const [linkedRun, stepId] = readFileSync(linkFile, "utf8").split(/\r?\n/).map((line) => line.trim());
+    if (linkedRun && stepId) return { runDir: linkedRun, stepId };
+  }
+  const run = explicitRun || process.env.AGENT_TEAM_RUN || runDir(top);
+  if (!run || !prUrl) return null;
+  const stepId = parseDispatchStep(run, prUrl);
+  return stepId ? { runDir: run, stepId } : null;
+}
+
+export function teamProofReason(cwd, head, opts = {}) {
   let top = cwd;
   try {
     top = git(cwd, ["rev-parse", "--show-toplevel"]);
   } catch {}
-  const linkFile = join(top, ".agent-team", "run");
-  if (!existsSync(linkFile)) return "";
-  const [runDir, stepId] = readFileSync(linkFile, "utf8").split(/\r?\n/).map((line) => line.trim());
-  if (!runDir || !stepId) return "";
-  const stepDir = join(runDir, "steps", stepId);
+  const resolved = resolveTeamStep(top, opts.prUrl ?? "", opts.runDir ?? "");
+  if (!resolved) return "";
+  const { runDir: run, stepId } = resolved;
+  const stepDir = join(run, "steps", stepId);
   const evidencePath = join(stepDir, "evidence.md");
-  if (!existsSync(evidencePath)) return `missing tester evidence (${evidencePath})`;
-  const text = readFileSync(evidencePath, "utf8");
   const short = head.slice(0, 12);
   const reasons = [];
-  const hasEquiv = new RegExp(`^## ${head} equivalent [0-9a-f]{40} rev \\d+`, "m").test(text);
-  const hasTesterRun = new RegExp(`^## ${head} T\\d+-[a-z0-9-]+ rev \\d+(?! \\((?:superseded|cancelled)\\))`, "m").test(text);
-  if (!hasTesterRun && !hasEquiv) reasons.push(`missing tester results on ${short}`);
-  if (!new RegExp(`^GOAL_CHECK ${head} pass rev \\d+`, "m").test(text)) reasons.push(`missing GOAL_CHECK pass on ${short}`);
-  if (existsSync(join(top, ".agents", "skills", "prove-it", "SKILL.md"))) {
-    const hasUnproven = new RegExp(`^UNPROVEN ${head}\\b`, "m").test(text);
-    if (!hasProveItArtifact(stepDir, head) && !hasUnproven && !hasEquiv) {
-      reasons.push(`missing /prove-it proof or UNPROVEN record on ${short}`);
+  if (!existsSync(evidencePath)) {
+    reasons.push(`missing tester evidence (${evidencePath})`);
+  } else {
+    const text = readFileSync(evidencePath, "utf8");
+    const hasEquiv = new RegExp(`^## ${head} equivalent [0-9a-f]{40} rev \\d+`, "m").test(text);
+    const hasTesterRun = new RegExp(`^## ${head} T\\d+-[a-z0-9-]+ rev \\d+(?! \\((?:superseded|cancelled)\\))`, "m").test(text);
+    if (!hasTesterRun && !hasEquiv) reasons.push(`missing tester results on ${short}`);
+    if (!new RegExp(`^GOAL_CHECK ${head} pass rev \\d+`, "m").test(text)) reasons.push(`missing GOAL_CHECK pass on ${short}`);
+    if (existsSync(join(top, ".agents", "skills", "prove-it", "SKILL.md"))) {
+      const hasUnproven = new RegExp(`^UNPROVEN ${head}\\b`, "m").test(text);
+      if (!hasProveItArtifact(stepDir, head) && !hasUnproven && !hasEquiv) {
+        reasons.push(`missing /prove-it proof or UNPROVEN record on ${short}`);
+      }
+    }
+  }
+  const installedSkills = PRE_PR_SKILLS.filter((skill) => existsSync(join(top, ".agents", "skills", skill, "SKILL.md")));
+  if (installedSkills.length > 0) {
+    const reviewPath = join(stepDir, "review.md");
+    if (!existsSync(reviewPath)) {
+      reasons.push(`missing review.md with pre-PR skills (${installedSkills.join(", ")})`);
+    } else {
+      const reviewText = readFileSync(reviewPath, "utf8");
+      const missingSkills = installedSkills.filter((skill) => !new RegExp(`\\b${skill}\\b`, "i").test(reviewText));
+      if (missingSkills.length > 0) reasons.push(`missing pre-PR skills in review.md: ${missingSkills.join(", ")}`);
     }
   }
   return reasons.join("; ");
@@ -318,7 +363,7 @@ async function readSnapshot(ctx) {
   }
 }
 
-async function gateRead(ctx) {
+async function gateRead(ctx, explicitRun = "") {
   const meta = await readMeta(ctx);
   if (meta.state === "MERGED") return { ready: true, line: `READY ${meta.url} merged` };
   if (meta.state === "CLOSED") return { ready: false, line: `BLOCKED ${meta.url} - closed` };
@@ -339,17 +384,17 @@ async function gateRead(ctx) {
   ) {
     throw new HeadMoved("the PR changed while the gate read it");
   }
-  const teamProof = teamProofReason(ctx.cwd, meta.headRefOid);
+  const teamProof = teamProofReason(ctx.cwd, meta.headRefOid, { prUrl: meta.url, runDir: explicitRun });
   if (teamProof) reasons.push(teamProof);
   if (hook) reasons.push(hook);
   if (reasons.length > 0) return { ready: false, line: `BLOCKED ${meta.url} ${meta.headRefOid} ${reasons.join("; ")}` };
   return { ready: true, line: `READY ${meta.url} ${meta.headRefOid}${awaitingReview(meta) ? " awaiting-review" : ""}` };
 }
 
-async function gateOne(pr) {
+async function gateOne(pr, explicitRun = "") {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      return await gateRead(await context(pr));
+      return await gateRead(await context(pr), explicitRun);
     } catch (error) {
       if (error instanceof HeadMoved) continue;
       return { ready: false, line: `BLOCKED ${pr} - gh failed: ${firstLine(error.message)}` };
@@ -387,16 +432,25 @@ const invoked = (() => {
   }
 })();
 if (import.meta.url === invoked) {
-  const [mode, ...prs] = process.argv.slice(2);
+  const [mode, ...rest] = process.argv.slice(2);
+  let explicitRun = "";
+  const prs = [];
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === "--run" && i + 1 < rest.length) {
+      explicitRun = rest[++i];
+    } else {
+      prs.push(rest[i]);
+    }
+  }
   if (mode === "gate" && prs.length > 0) {
     let ok = true;
     for (const pr of prs) {
-      const { ready, line } = await gateOne(pr);
+      const { ready, line } = await gateOne(pr, explicitRun);
       console.log(line);
       ok &&= ready;
     }
     process.exitCode = ok ? 0 : 1;
-  } else if (mode === "failing" && prs.length === 1) {
+  } else if (mode === "failing" && prs.length === 1 && !explicitRun) {
     try {
       console.log(await failing(prs[0]));
     } catch (error) {
@@ -404,7 +458,7 @@ if (import.meta.url === invoked) {
       process.exitCode = 2;
     }
   } else {
-    console.error("usage: pr-snapshot.mjs gate <pr url | number>... | failing <pr url | number>");
+    console.error("usage: pr-snapshot.mjs gate [--run <RUN>] <pr url | number>... | failing <pr url | number>");
     process.exitCode = 64;
   }
 }

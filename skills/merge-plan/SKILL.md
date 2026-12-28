@@ -23,7 +23,10 @@ and why each one matters.
 
 Per PR, with `gh pr view <pr> --json number,url,title,body,state,isDraft,baseRefName,headRefName,reviewDecision,mergeStateStatus,statusCheckRollup`
 and `gh pr diff <pr> --name-only`. Read diff hunks only when the title, body and file list leave
-"What it does" unclear.
+"What it does" unclear. In an `agent-team` run (`RUN/dispatch.md` exists), also run
+`pr-gate.sh --run <RUN> <PRs...>` and mark every `BLOCKED` PR as blocked with its gate reasons (missing
+tester proof, `GOAL_CHECK`, `/prove-it`, or pre-PR skills) — never classify it as ready to merge or
+awaiting human approval only.
 
 **Order**: a PR whose base is another PR's branch merges after it. Then deploy order: per the repo's
 AGENTS.md, a backend change a client depends on merges, and is confirmed live, before the client

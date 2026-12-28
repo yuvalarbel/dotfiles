@@ -57,8 +57,8 @@ On a turn the user typed `go N` or `next N`, check § Budget guard first, then s
    steps still driven by a source session wait for the user. Send the monitor any unverified `merged` step.
 2. Steps passing the gate with all implementation deps merged and no file overlap with a live step get a
    **live** worker (`runtime.md`), cut from the run base branch (or existing branch if adopted). Always
-   launch workers with `runtime.md` § The start's exact prompt (`Read …/references/roles/worker.md, then
-   <brief>…`) — never an ad-hoc summary.
+   generate every worker's launch message with `bash $S/worker-prompt.sh <RUN> <brief> <your id> [slot]`
+   — never hand-write an ad-hoc prompt.
 3. Start the remaining N **held** for named steps (`Slot: <step id>`, step title per `runtime.md` §
    Titles, `RUN/slots/<step id>.md` holding the brief path), live first within `runtime.md`'s cap. Never
    start an unassigned worker. `dry-run`: `../impl-lead-cases.md` § Dry-run bases. With `Capacity` or
@@ -95,7 +95,7 @@ is answered from it.
    | A step's PR merged and its worker sent `status` `done` | Check the worker titled itself `✓ …`; update `dispatch.md`. Keep the session until the verdict. |
    | The monitor's verdict VERIFIED for a step (or a step that needs no prod check is done) | Close its `✓` worker (`../runtime.md` § Who closes what) and note it in `dispatch.md` |
    | The monitor's final verdict FAILED or INCONCLUSIVE | Mark the step `blocked` on the user: `../impl-lead-cases.md` § A failed or inconclusive verdict. The run cannot close until they answer. |
-   | A worker opened its PR | Record the PR in `dispatch.md` |
+   | A worker opened its PR or reports it ready | Record the PR in `dispatch.md` and run `bash $S/pr-gate.sh --run <RUN> <url>`. Never report a PR ready while `pr-gate.sh` is `BLOCKED` on missing tester proof (`evidence.md`, `GOAL_CHECK`, `/prove-it`) or missing pre-PR skills (`review.md`): bounce those gaps back to the worker. |
    | Watcher `EVENT stale <id> <minutes>`, a failed start, or 3 repeats of the same error | Message the worker: one that answers is alive, so unblock it (most stalls end here). Otherwise `../impl-lead-cases.md` § Recovering a worker. |
    | Watcher `EVENT ci-fail <id> <url> <sha>` | Tell the PR's owner on every emitted event, including a new failed attempt on the same SHA |
    | Watcher `EVENT ready <id> <url> <sha>` (a review or thread blocker cleared on that head) | Tell the PR's owner to re-run its PR gate on that SHA |
@@ -125,10 +125,12 @@ is answered from it.
    changed state, render after writing `state.md` (`node $S/render.mjs <RUN>`) and publish when it says
    `unpublished yes`. On other rounds, and on `EVENT publish-due <hash>`, read the watcher's last
    render (`--status`) and publish when it says `due yes`.
-4. When two or more PRs are ready to merge, or the user asks for `/merge-plan`, run `/merge-plan` with
-   `no-reviewers` and `with-focus` against the plan's goal: one ordered list with clickable PR links,
-   clickable responsible session links, and all open user focus points (`RUN/asks/*.md`, `progress.md` —
-   sessions to read/answer, decisions, workers to open). Each worker still reports its own PR.
+4. When two or more PRs are ready to merge, or the user asks for `/merge-plan`, run
+   `bash $S/pr-gate.sh --run <RUN> <open PR URLs...>` first, then run `/merge-plan` with `no-reviewers`
+   and `with-focus` against the plan's goal: one ordered list with clickable PR links, clickable
+   responsible session links, and all open user focus points (`RUN/asks/*.md`, `progress.md` — sessions to
+   read/answer, decisions, workers to open). Never list a `BLOCKED` PR as ready or awaiting human approval
+   only; report its gate blockers. Each worker still reports its own PR.
 
 Decisions travel from the decider to the asker directly; you never relay them.
 

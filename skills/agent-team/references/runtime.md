@@ -102,6 +102,8 @@ Run notes), and a kickoff prompt of exactly (a held worker's adds `Slot: <slot>.
 Read <repo>/.agents/skills/agent-team/references/roles/<role>.md, then <brief path>, then <repo>/CLAUDE.local.md if it exists (the user's private conventions; a worktree has no copy; they win over this skill's defaults). RUN=<RUN>. Your starter is <starter id>.
 ```
 
+For workers, generate this prompt with `bash <skill>/scripts/worker-prompt.sh <RUN> <brief path> <starter id> [slot]`
+(it also appends the tester id from `RUN/roster.md`) instead of writing it from memory.
 A role started on a remote workspace gets a prefixed prompt (`placement.md` § Placing a role, step 6).
 
 Right after the start, **group** it with the run and record its id (§ Who records what).
